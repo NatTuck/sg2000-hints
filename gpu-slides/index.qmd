@@ -2151,6 +2151,380 @@ Block size 256 is a convention, not a law. Multiples of 64 matter; beyond that i
 is a tuning question.
 :::
 
+## The Port {.smaller}
+
+The notes have three versions of the same multiply: sequential, threaded, and on
+the card. We go straight from the first to the third.
+
+| | |
+|---|---|
+| **Unchanged** | `matrix.h`, `main`, `read_matrix`, `write_matrix`, `print_matrix`, the `ident × random` check |
+| **Changed** | one function: `mmul()` |
+| **New** | a kernel, a launch, and five HIP calls |
+
+::: {.fragment}
+`mmul()` grows from 19 lines to 65. Fourteen of the new ones are arithmetic. The
+other fifty are how you talk to a card.
+:::
+
+::: {.notes}
+The two files are in the notes as `mmul/seq-mmul/mmul.c` and `mmul/gpu-mmul/mmul.c`,
+and they are meant to be read side by side. The shared `matrix.h` is byte-identical
+between the two directories, which is the point: the harness did not change, the
+program did.
+
+Both programs take the same arguments, write the same output file, and are checked
+the same way — `ident × random == random`, compared with `cmp`. So this port is not
+"trust me", it is a diff against a reference. Say that out loud; it is why the
+numbers later in this section are worth believing.
+
+The nineteen lines are `mmul()` in the sequential version, lines 6–24. The
+sixty-five are the same function in the GPU version, lines 56–120, which now holds
+the device query, three allocations, three copies, the launch, two events and
+three frees.
+:::
+
+## The Sequential Version {.smaller}
+
+```c
+matrix*
+mmul(matrix* aa, matrix* bb)
+{
+    assert(aa->size == bb->size);
+    long nn = aa->size;
+
+    matrix* cc = alloc_matrix(nn);
+
+    for (int ii = 0; ii < nn; ++ii) {
+        for (int jj = 0; jj < nn; ++jj) {
+            // matrix is already zeroed
+            for (int kk = 0; kk < nn; ++kk) {
+                cc->data[ii * nn + jj] += aa->data[ii * nn + kk] * bb->data[kk * nn + jj];
+            }
+        }
+    }
+
+    return cc;
+}
+```
+
+N³ multiply-adds, N² outputs, and one line of arithmetic.
+
+::: {.fragment}
+Read this version. Do not run it. At n = 4096, `bb` is 64 MB and the inner loop
+walks a **column** of it — 16 KB between one element and the next — once per
+output row. That is not a slow benchmark, it is hours.
+:::
+
+::: {.notes}
+The notes' own `bench.sh` has this line commented out and times `mmul2` instead.
+That is the tell, and it is worth pointing at: the file ships with the slow version
+disabled because it does not finish.
+
+The arithmetic is 2n³: 1.37×10¹¹ flops at 4096, 4.64×10¹¹ at 6144. Hold onto those
+two numbers; the rest of this section is what they cost.
+
+If someone asks why a column walk is so bad when a row walk is fine: the cache line
+is 64 bytes and the stride is 4096 floats, so every element costs a line and a TLB
+entry. `mmul2.c` fixes it by reordering to i,k,j so the inner loop walks a row of
+`cc` and a row of `bb` together — and that reordering is the last slide in this
+section.
+:::
+
+## Three Loops, Two of Them Parallel {.smaller}
+
+Which loop becomes what:
+
+| Loop | Independent? | Becomes |
+|---|---|---|
+| `ii` — one row of `cc` | yes | `blockIdx.y * blockDim.y + threadIdx.y` |
+| `jj` — one column | yes | `blockIdx.x * blockDim.x + threadIdx.x` |
+| `kk` — the sum | **no** | stays a loop, inside the thread |
+
+::: {.fragment}
+The rule: **iterations you could run in any order become grid dimensions; a loop
+that accumulates into one thing stays a loop.** That is the whole mapping.
+:::
+
+::: {.notes}
+The test for "independent" is whether you could shuffle the iterations and get the
+same answer. Rows of `cc` can be computed in any order, so `ii` is a grid dimension.
+The `kk` loop adds into one cell — reordering it changes nothing either, but you
+cannot run two iterations at once without a reduction, and there is no reason to:
+each thread has its own accumulator.
+
+This is the multicore lecture's "find the independent work", with a mechanical
+answer at the end: an independent loop index is a thread index.
+
+Note the dimensions are crossed — `jj` drives `x` and `ii` drives `y` — because `x`
+is the fast-varying dimension and rows of `cc` are contiguous in `jj`. That choice
+is the coalescing slide from Part III, arriving as an index expression.
+:::
+
+## The Kernel {.smaller}
+
+```c
+// one thread per element of cc: cc[ii][jj] = sum_kk aa[ii][kk] * bb[kk][jj]
+static __global__ void
+mmul_kernel(const float* __restrict__ aa, const float* __restrict__ bb, float* __restrict__ cc, long nn)
+{
+    long jj = blockIdx.x * blockDim.x + threadIdx.x;
+    long ii = blockIdx.y * blockDim.y + threadIdx.y;
+
+    if (ii < nn && jj < nn) {
+        float sum = 0.0;
+        for (long kk = 0; kk < nn; ++kk) {
+            sum += aa[ii * nn + kk] * bb[kk * nn + jj];
+        }
+        cc[ii * nn + jj] = sum;
+    }
+}
+```
+
+- `__global__` — it runs on the card and is called from the host.
+- The two index lines are the two loop headers, written out.
+- The guard exists because the grid is rounded up to whole blocks.
+- `kk` is untouched. **The arithmetic did not change.**
+
+::: {.fragment}
+All that happened is that two `for` loops were replaced by two multiplications and
+an addition.
+:::
+
+::: {.notes}
+Point at the line count: the triple loop was eight lines, the kernel is fourteen,
+and eleven of the fourteen are signature, indexing and braces.
+
+`__restrict__` is a promise that the three pointers do not overlap. It is not
+decoration: without it the compiler must assume a store to `cc` could change `aa`
+or `bb`, and it reloads everything.
+
+The guard is dead code at both sizes we measure — 4096 and 6144 are multiples of 16
+— but it is not optional in general, and it is the first divergence a student meets
+in real code.
+:::
+
+## The Accumulator Moves Into a Register {.smaller}
+
+The one edit **inside** the loop:
+
+| | Sequential | Kernel |
+|---|---|---|
+| Accumulates into | `cc->data[ii*nn + jj]` — memory | `float sum` — a register |
+| Memory operations | a load **and a store per `kk`** | one store per element |
+
+::: {.fragment}
+The source says `+=`, and at `-O2` gcc leaves the store inside the loop — you can
+see `movss %xmm1, (%rcx)` in the shipped `mmul-o2.S`. The kernel cannot get away
+with that: a global store is a transaction, not a register write.
+:::
+
+::: {.notes}
+This is the smallest edit in the port and the one students skip, because on a CPU
+the compiler usually hides it and on a GPU it cannot.
+
+The counts: the sequential version at -O2 touches that cell n times per output —
+n³ loads and n³ stores for the whole multiply. The kernel touches global memory
+once per output, n² stores, and keeps the running sum in a register for the whole
+`kk` loop. Same arithmetic, different number of memory operations by a factor of n.
+
+The notes ship both `mmul-o2.S` and `mmul-o3.S`, and the two listings are
+identical — so -O3 does not rescue it here either. The lesson is not that the CPU
+is dumb; it is that the GPU gives you no such pass and no such excuse.
+:::
+
+## The Launch {.smaller}
+
+```c
+unsigned blocks = (unsigned)((nn + BLOCK - 1) / BLOCK);
+dim3 block(BLOCK, BLOCK);
+dim3 grid(blocks, blocks);
+
+mmul_kernel<<<grid, block>>>(d_aa, d_bb, d_cc, nn);
+```
+
+`BLOCK` is 16, so a block is 16 × 16 = 256 threads:
+
+| n | blocks per side | blocks | threads | wavefronts per block |
+|---|---|---|---|---|
+| 4096 | 256 | 65,536 | 16.7 M | 4 (wave64) |
+| 6144 | 384 | 147,456 | 37.7 M | 4 (wave64) |
+
+::: {.fragment}
+Two `for` loops became two grid dimensions. The `-1` in the rounding is the guard
+from the last slide: round **up**, then throw away the lanes past the edge.
+:::
+
+::: {.notes}
+`(n + B - 1) / B` is integer ceiling division, and it is the same expression in
+every GPU program ever written.
+
+256 threads per block is 4 wavefronts of 64 on gfx906; on the RDNA part it is
+either 4 wave64 or 8 wave32, because RDNA can do both. What matters is that it is a
+multiple of the wave size.
+
+At both sizes the division is exact — 4096/16 = 256, 6144/16 = 384 — so the guard
+never fires and no lane is wasted. A size like 4100 would waste 12 columns of every
+row.
+
+Why 16 and not 32: 32 × 32 = 1024 threads is the hardware maximum, which leaves one
+block per CU at most and nothing to switch to when it stalls. 16 × 16 leaves the
+scheduler something in reserve.
+:::
+
+## The Host Side {.smaller}
+
+```text
+bytes = nn * nn * sizeof(float)
+
+hipMalloc(d_aa), hipMalloc(d_bb), hipMalloc(d_cc)     three buffers on the card
+hipMemcpy(d_aa, aa, bytes, H2D)                        the two operands
+hipMemcpy(d_bb, bb, bytes, H2D)
+mmul_kernel<<<grid, block>>>(d_aa, d_bb, d_cc, nn)     the kernel
+hipMemcpy(cc, d_cc, bytes, D2H)                        the result
+hipFree(d_aa), hipFree(d_bb), hipFree(d_cc)
+```
+
+::: {.fragment}
+Fifty of the sixty-five lines are this. The kernel is **one line** of it — and each
+of those five steps is somewhere a real program spends time.
+:::
+
+::: {.notes}
+Read it as a shape rather than as code: allocate, push, launch, pull, free. The same
+five steps are `cudaMalloc`, `cudaMemcpy`, `<<<>>>`, `cudaFree` in CUDA, and the
+same five in OpenCL with different spellings.
+
+The program measures two things and prints both, which is what makes the next two
+slides possible: a `hipEvent` pair around the launch gives the kernel time, and a
+`clock_gettime` in `main` gives the whole program — reading the matrices, both
+copies, the kernel, and writing the result. The gap between those two numbers is
+the rest of this section.
+
+Note what is *not* in the kernel time: three allocations, three copies, process
+start-up. That is deliberate. It is how you find out whether you are waiting on the
+card or on the bus.
+:::
+
+## What the Port Bought {.smaller}
+
+Kernel time only, same source, two cards, two sizes
+<span class="measured">measured</span>:
+
+| | vampire · 8060S | kraken · MI50 | ratio |
+|---|---|---|---|
+| n = 4096 | 440.6 ms | **218.4 ms** | 2.0× |
+| n = 6144 | 1666.0 ms | **746.3 ms** | 2.2× |
+| GFLOPS at 4096 | 312 | **629** | |
+| GFLOPS at 6144 | 278 | **622** | |
+| % of FP32 peak | 1.0% | 4.7% | |
+
+::: {.fragment}
+The 2018 datacenter card wins the kernel by **2×** — and both are within a rounding
+error of nothing. A naive kernel does not use either machine.
+:::
+
+::: {.notes}
+Do the flop count on the board: 2n³. At 4096 that is 1.37×10¹¹, at 6144 it is
+4.64×10¹¹, so the larger size is 3.375× the work. Kraken's kernel goes 218.4 →
+746.3 ms, which is 3.42× — cube scaling, exactly. Vampire's goes 440.6 → 1666.0 ms,
+which is 3.78×, so it is already losing a little.
+
+That 2× is much smaller than the 4× in memory bandwidth or the "13.3 TFLOPS" would
+suggest, and the last row says why: neither kernel is anywhere near peak, so
+neither machine's peak is what is being measured. What is being measured is how fast
+you can stream two matrices through a multiply-add with no reuse structure at all.
+
+The percentages are derived, not measured: 629 GFLOPS against the MI50's 13.3 TFLOPS
+is 4.7%; 312 against the 8060S's ~29.7 TFLOPS is 1.0%.
+:::
+
+## The Cutoff {.smaller}
+
+Whole program: reading the matrices, both copies, the kernel, writing the result
+<span class="measured">measured</span>.
+
+| | vampire · 8060S | kraken · MI50 | |
+|---|---|---|---|
+| n = 4096 | **568.1 ms** | 721.2 ms | vampire by **1.27×** |
+| n = 6144 | 1873.4 ms | **1529.9 ms** | kraken by **1.22×** |
+| outside the kernel, 4096 | 127.5 ms | **502.8 ms** | |
+| outside the kernel, 6144 | 207.3 ms | **783.6 ms** | |
+| sequential CPU (`mmul2`) | n/m | n/m | |
+
+::: {.fragment}
+The kernel ratio never changes. The **answer flips** between 4096 and 6144, because
+the bus is a fixed cost and the kernel is not.
+:::
+
+::: {.notes}
+This is the slide. Put the two totals on the board and let the room watch the
+ordering change with n.
+
+At 4096 the MI50 wins the kernel by 222 ms and loses the program by 153 ms, because
+it spends 503 ms outside the kernel against the APU's 128 ms. At 6144 the kernel gap
+has grown to 920 ms while the outside-the-kernel gap only grew to 577 ms, so the card
+wins by 343 ms.
+
+What is in "outside the kernel": process start, HIP initialisation, two
+host-to-device copies, the device-to-host copy, and reading 128 MB of input plus
+writing 64 MB of output at 4096 — doubling to 302 MB and 151 MB at 6144. I have not
+decomposed it further and the deck should not pretend otherwise. What is certain is
+that it is a cost the APU does not have, because on the APU the "device" memory is
+the same LPDDR5X the CPU was reading from.
+
+The `n/m` row is honest and it stays: the sequential baseline is not measured. The
+i,j,k version at 4096 is hours (see the second slide of this section), so the honest
+baseline is the i,k,j reordering in `mmul2.c`, and that number is not in hand. A
+table with a hole in it beats a made-up row — the same convention as pegasus's
+bandwidth in Part IV.
+
+The "Data Movement Dominates" slide later in this part does the same arithmetic from
+first principles for a vector add. This is the same effect, measured, and with a
+crossover.
+
+If you want the cutoff in one sentence: **at 4096 the APU is the faster computer and
+at 6144 the card is**, and nothing in the kernel changed between them.
+:::
+
+## What the Naive Kernel Costs {.smaller}
+
+| | |
+|---|---|
+| Arithmetic intensity | **0.25 flop/byte** — one FMA per two 4-byte loads |
+| Needed to be compute-bound | 13 flop/B (MI50) · **116 flop/B** (8060S) |
+| What it achieves | 1.0% and 4.7% of peak |
+| The CPU's trick | `mmul2`'s i,k,j reorder — **unavailable here** |
+
+::: {.fragment}
+A thread owns **one** output, so it cannot amortise a load across several of them.
+The reordering that rescues the CPU needs a thread to own a **tile** of `cc` — and
+that is the rewrite, not the port.
+:::
+
+::: {.notes}
+Close the section on the honest note: the port worked, it is correct, and it is
+slow. Both are true, and the second one is the lesson.
+
+The arithmetic intensity is the memory deck's number arriving again: each iteration
+loads 8 bytes and does 2 flops. Against the MI50's 1,024 GB/s and 13.3 TFLOPS you
+need 13 flops per byte to be compute-bound; against the 8060S's 256 GB/s and
+~29.7 TFLOPS you need 116. The kernel offers 0.25. It is not 2× or 4× off, it is two
+orders of magnitude off.
+
+Why the CPU's fix does not port: `mmul2` reorders to i,k,j so the inner loop walks a
+row of `cc` and a row of `bb` together, keeping `cc`'s row in L1 and turning two
+loads per FMA into roughly one. The kernel has no such reordering available, because
+a thread owns exactly one cell of `cc` — it has nothing to amortise the load *into*.
+To get the same effect a thread must own a 4×4 or 8×8 tile of `cc`, load a row of
+`aa` and a column of `bb` once, and use each of them 4 or 8 times. That is register
+blocking, and it is a different program.
+
+Where this goes next if the room asks: shared-memory tiling, which is the same idea
+one level down, and then the library — which is that idea taken as far as it goes,
+and which the rest of the world uses instead of writing this kernel.
+:::
+
 ## The Two Failure Modes {.smaller}
 
 | Failure | Symptom | Cost |

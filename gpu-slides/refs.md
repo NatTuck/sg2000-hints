@@ -565,6 +565,51 @@ All three are **shape** problems, not arithmetic problems.
 A GPU is easy to compute on and hard to feed.
 :::
 
+## The Port {.smaller}
+
+`seq-mmul/mmul.c` → `gpu-mmul/mmul.c`: same `matrix.h`, same `main`, same
+`ident × random` check. `mmul()` goes from 19 lines to 65.
+
+| Loop | Becomes |
+|---|---|
+| `ii` (independent) | `blockIdx.y * blockDim.y + threadIdx.y` |
+| `jj` (independent) | `blockIdx.x * blockDim.x + threadIdx.x` |
+| `kk` (a sum) | stays a loop |
+
+| Host step | Call |
+|---|---|
+| allocate | `hipMalloc` × 3 |
+| push | `hipMemcpy` H2D × 2 |
+| launch | `mmul_kernel<<<grid, block>>>` |
+| pull | `hipMemcpy` D2H |
+| free | `hipFree` × 3 |
+
+**Measured**, `BLOCK` 16, `-O2`, naive kernel, `cmp`-verified against
+`ident × random`:
+
+| | vampire (8060S) | kraken (MI50) |
+|---|---|---|
+| kernel, 4096 | 440.6 ms | 218.4 ms |
+| kernel, 6144 | 1666.0 ms | 746.3 ms |
+| total, 4096 | 568.1 ms | 721.2 ms |
+| total, 6144 | 1873.4 ms | 1529.9 ms |
+| outside the kernel, 4096 | 127.5 ms | 502.8 ms |
+| outside the kernel, 6144 | 207.3 ms | 783.6 ms |
+
+**Derived**: 2n³ = 1.37×10¹¹ flops at 4096, 4.64×10¹¹ at 6144. 312 / 629 GFLOPS at
+4096, 278 / 622 at 6144 — 1.0% and 4.7% of FP32 peak. Cube scaling is 3.375×;
+kraken 3.42×, vampire 3.78×.
+
+**The cutoff**: vampire wins the whole program by 1.27× at 4096, kraken by 1.22×
+at 6144. The kernel ratio (2.0×, 2.2×) does not change. The bus is a fixed cost.
+
+**Not measured**: the sequential CPU baseline (`mmul2`). The i,j,k version at 4096
+does not finish in hours; `mmul2` is the honest baseline and it was not run.
+
+::: {.notes}
+`n/m` is the same convention as pegasus's bandwidth: a hole beats an invention.
+:::
+
 ## The Spectrum {.smaller}
 
 | | TPU (sg2000) | GPU (MI50) | HPU (Gaudi2) |
