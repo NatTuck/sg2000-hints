@@ -162,7 +162,11 @@ $code-block-font-size: 0.78em;
 }
 
 /* Archaeology asides: a deliberately different colour and a left rule, so
-   students can tell story-time from examinable material at a glance. */
+   students can tell story-time from examinable material at a glance.
+   Quarto attaches slide attributes to the <section>, not the <h2>, so `{.arch}`
+   lands one level above where the obvious selector looks for it. Match both. */
+.reveal section.arch h2,
+.reveal section.arch h2 code,
 .reveal h2.arch {
   color: #b45309;
   border-left: 7px solid #b45309;
