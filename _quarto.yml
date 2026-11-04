@@ -3,6 +3,7 @@ project:
   output-dir: _site
   resources:
     - "hints/work/**"
+    - "npu-slides/audio/**"
 
 website:
   title: "CS 4250 — SG2000 Hints"
@@ -47,6 +48,10 @@ website:
         menu:
           - gpu-slides/index.qmd
           - gpu-slides/refs.md
+      - text: Neural Processor
+        menu:
+          - npu-slides/index.qmd
+          - npu-slides/refs.md
   search: true
 
 format:

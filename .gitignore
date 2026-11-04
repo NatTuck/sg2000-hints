@@ -20,3 +20,19 @@ pipelining-slides/*.html
 gpu-slides/*.html
 
 **/*.quarto_ipynb
+
+# NPU toolchains and model data (downloaded, not tracked)
+/tools/
+examples/npu/models/
+*.cvimodel
+*.onnx
+
+# NPU compiler intermediates
+examples/npu/smoke/out/
+
+# NPU benchmark binaries: built from mm_cpu.c / mm_peak.c by setup-thead.sh.
+# 3.5 MB each, static, and reproducible — keep them out of history.
+examples/npu/mmul/mm_cpu_s
+examples/npu/mmul/mm_cpu_v
+examples/npu/mmul/mm_peak_s
+examples/npu/mmul/mm_peak_v

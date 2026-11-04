@@ -21,6 +21,10 @@ CS 4250 — Computer Architecture.
 - [The 8051 "MCU"](hints/8051-mcu.md) —
   the third core: what the always-on 8051 can do, why our images ship no
   firmware for it, and what custom firmware would add.
+- [The TPU](hints/tpu.md) —
+  the 0.5 TOPS INT8 engine: what it can and cannot compute, the five-layer
+  vendor stack, why "TPU development" has no standard, and the zero-sized ION
+  carveout that stops the whole thing from running.
 
 ## Boot Slides
 
@@ -72,3 +76,11 @@ CS 4250 — Computer Architecture.
   latency versus throughput, SIMT, the inverted memory hierarchy, and why a GPU
   is a card: PCI, PCIe, BARs, and what the sg2000 would have to change.
 - [GPUs — Reference Notes](gpu-slides/refs.md) — a condensed version.
+
+## The Neural Processor
+
+- [The Neural Processor](npu-slides/index.qmd) —
+  the sg2000's 0.5 TOPS INT8 engine: an operation list instead of an instruction
+  set, a device that was present and unusable, one matmul measured on both
+  machines, and a text-to-speech pipeline split across two processors.
+- [The Neural Processor — Reference Notes](npu-slides/refs.md) — a condensed version.
