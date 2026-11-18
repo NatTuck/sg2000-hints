@@ -1,0 +1,377 @@
+---
+title: "Exam 2 Review"
+subtitle: "The five topics, as concepts"
+author: "CS 4250 — Computer Architecture"
+date: today
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    slide-number: true
+    incremental: false
+    controls: true
+    progress: true
+    hash: true
+    center: false
+    code-line-numbers: false
+    chalkboard: true
+    footer: "CS 4250 · Exam 2 Review"
+    preview-links: auto
+    fig-align: center
+    width: 1280
+    height: 800
+    margin: 0.08
+---
+
+# Part I — The Scheduler
+
+## Four Tasks, One Core {.smaller}
+
+<p class="fig"><img src="figs/fig-ladder.svg" width="1000" alt=""></p>
+
+Priority is a claim about urgency. The period is a claim about time.
+
+::: {.notes}
+Start here, not with a definition. Everything for the next twelve slides is in
+this table: four tasks, four priorities, three periods.
+
+Two things to establish before moving on.
+
+**Priority and period are different claims.** Priority says "when I am ready, I
+matter more than they do". Period says "I will be ready this often". A task can be
+high priority and rare, or low priority and frequent, and both are normal. The
+scheduler only ever sees the first; the second is what generates the arrivals.
+
+**`idle` is a real task.** It exists so that "nothing to do" is still a scheduling
+decision rather than a special case. It runs at the bottom of the ladder and it
+never blocks.
+
+Ask them to predict: at t = 0, all three of the others are ready. Which one runs?
+:::
+
+## Setup: Nothing Is Running {.smaller}
+
+<p class="fig"><img src="figs/fig-ready-setup.svg" width="1060" alt=""></p>
+
+Three tasks are **ready** — created, but never yet run. The core is not running
+any of them.
+
+::: {.notes}
+The point of this slide is that a task is not a CPU. It is a saved context: a
+program counter, a register file, and a stack. Three of those can exist while one
+core exists, because only one of them is loaded into the core at a time.
+
+"Ready" has a precise meaning here: runnable, and waiting only for the CPU. It is
+not "running" and it is not "blocked". Keep those three words separate for the
+rest of the lecture — most confusion about schedulers is those words getting
+mixed up.
+
+The scheduler has not been started. Nothing chooses. That state lasts exactly one
+instruction in a real system, but it is worth drawing, because it makes the next
+slide a decision rather than a fact of nature.
+:::
+
+## The First Scheduling Call {.smaller}
+
+<p class="fig"><img src="figs/fig-ready-first.svg" width="1060" alt=""></p>
+
+The scheduler picks the highest-priority task that is **ready**. That is the whole
+policy at this level.
+
+::: {.notes}
+This is the base case, and it is worth stating as a rule rather than an outcome:
+*among the ready tasks, run the one with the highest priority*.
+
+Note what the rule does not say. It does not say "run the highest priority task" —
+a high-priority task that is blocked does not run. It does not say "run them in
+order". Priority is a comparison over the ready set, and the ready set changes.
+
+The other three tasks are still ready; they are simply not chosen. Nothing was
+destroyed by not running them.
+:::
+
+## It Blocks, So the Scheduler Runs Again {.smaller}
+
+<p class="fig"><img src="figs/fig-ready-block.svg" width="1060" alt=""></p>
+
+`sleep_until()` takes the task out of the ready set. Every blocking call is a
+scheduling point.
+
+::: {.notes}
+The task is not "paused" — it left. It is not ready, so the scheduler does not
+consider it. It will come back when its time arrives, and the timer is what brings
+it back.
+
+This is the mechanism behind the claim that sleeping is better than spinning: a
+sleeping task costs nothing but a slot in a list, while a spinning task costs the
+whole CPU. Both are "waiting"; only one is waiting *politely*.
+
+The general statement to remember: any call that can block is a place where the
+scheduler may run and someone else may take the core. That includes sleeping,
+waiting on a lock, and waiting on data.
+:::
+
+## And Again {.smaller}
+
+<p class="fig"><img src="figs/fig-ready-next.svg" width="1060" alt=""></p>
+
+Two waiting on time, one running, one left over. When nothing is ready, `idle`
+runs.
+
+::: {.notes}
+Same rule, applied twice more. The ladder drains from the top: each task runs
+until it blocks, then the next-highest ready task is chosen.
+
+Two observations worth drawing out.
+
+**The order was decided by priority, not by creation order.** If `logger` had been
+created first, it would still run third. Students often assume creation order
+matters; it only matters for tasks at the *same* priority.
+
+**`idle` is the bottom of the ladder, not a failure.** A system that is idle most
+of the time is a system with headroom. The interesting question is not "how do we
+keep the CPU busy" but "is every task ready when its period says it should be".
+:::
+
+## The Tick {.smaller}
+
+<p class="fig"><img src="figs/fig-timeline-tick.svg" width="1080" alt=""></p>
+
+One periodic interrupt is the source of every time decision. Its period is the
+finest resolution the system has.
+
+::: {.notes}
+Nothing above this line happens on its own. There is no magic clock inside the
+scheduler; there is a hardware timer that interrupts at a fixed rate, and the
+kernel counts those interrupts.
+
+Three consequences follow directly, and they are the exam-shaped ones:
+
+**Resolution.** You cannot ask for a delay shorter than one tick, and a request
+for a non-multiple is rounded up. A 10 ms tick cannot express 15 ms.
+
+**Quantisation of wake-ups.** A task that asks for 23 ms wakes at 30. The error is
+always in the same direction — late — so it accumulates.
+
+**Coalescing.** If a tick is missed, or several fall inside a masked region, the
+counter advances by one and the lost ticks are gone. The kernel does not replay
+them.
+
+If you know the tick rate, you know the coarsest thing the system can do. That is
+usually the number to quote when asked about real-time behaviour.
+:::
+
+## Preemption {.smaller}
+
+<p class="fig"><img src="figs/fig-timeline-preempt.svg" width="1080" alt=""></p>
+
+A higher-priority task becoming ready takes the core **at once** — not at the next
+tick.
+
+::: {.notes}
+This is the slide the whole part turns on. At t = 10 the tick fires, and the tick
+is what makes `control` ready. `logger` is mid-job. `control` is higher priority,
+so `control` runs.
+
+The word "at once" needs care. The switch cannot happen in the middle of an
+instruction — it happens at the boundary between two of them, which is the same
+boundary an interrupt already uses. So "at once" means "at the next instruction
+boundary, before `logger` does anything else", not "instantly".
+
+Contrast with time slicing, which is the other way a task can lose the CPU: there,
+equal-priority tasks take turns on a fixed interval. Preemption is not a turn; it
+is an interruption caused by someone becoming ready.
+
+That distinction is a good exam question: what does preemption buy you that time
+slicing does not? Answer: a bound on how long a high-priority task waits, measured
+in instruction boundaries rather than in slices.
+:::
+
+## What the Switch Does {.smaller}
+
+<p class="fig"><img src="figs/fig-switch.svg" width="1080" alt=""></p>
+
+The return does not go back where the interrupt came from. It goes to whichever
+task the scheduler picked.
+
+::: {.notes}
+Read it left to right as five facts.
+
+The interrupt arrives, so the hardware transfers control to a handler — and the
+handler's first job is to record where the running task was and what it had.
+
+Then the kernel applies the same rule as always: pick the highest ready priority.
+Here that is `control`, not the task that was interrupted.
+
+Then it restores *that* task's context, and the return from the handler lands in
+`control`. `logger` is not resumed; it is left, suspended, in its own context.
+
+The line under the boxes is the one worth repeating: the mechanism returns to a
+task that has nothing to do with the one it interrupted. That is why a context
+switch is not a subroutine call.
+
+On our hardware the "record where it was" is a handful of machine registers and
+the return is a single instruction, but that level of detail is not the point
+here — the point is the *shape*, which is the same on any CPU.
+:::
+
+## And the Interrupted Task Resumes {.smaller}
+
+<p class="fig"><img src="figs/fig-timeline-resume.svg" width="1080" alt=""></p>
+
+`logger` continues its job 1 ms later, from the exact instruction it stopped at.
+
+::: {.notes}
+The two pink pieces are one job. Nothing was restarted and nothing was lost — the
+context that was saved at the switch is loaded back, and execution continues.
+
+This is what makes preemption usable rather than terrifying: a task cannot tell it
+was interrupted, except by noticing that time passed.
+
+The cost is the switch itself, which is bounded and small, and the effect on
+*latency* for everyone else: while `control` runs, `logger` is not running.
+
+Worth asking: what if `control` ran for 40 ms every time? Nothing breaks, but
+`logger`'s 4 ms job now takes 40 ms of wall clock. Preemption gives you a
+correctness guarantee, not a fairness guarantee.
+:::
+
+## Now Let Them Share Something {.smaller}
+
+<p class="fig"><img src="figs/fig-race.svg" width="960" alt=""></p>
+
+Both tasks increment the same counter. `control` runs between `logger`'s load and
+its store, and one increment disappears.
+
+::: {.notes}
+This is the price of the previous slide. Preemption can happen *between any two
+instructions*, and a read-modify-write is three instructions.
+
+Walk the sequence down the page. `logger` reads 41. `control` arrives, reads the
+same 41, adds, writes 42. `logger` resumes holding a stale 41, adds, writes 42.
+Two increments happened; the counter went up by one.
+
+Note what kind of bug this is: nothing crashed, no error was raised, and the wrong
+answer is plausible. That is why this class of bug survives testing.
+
+And note the shape of the fix that will not work: making the counter atomic per
+instruction does not help, because the problem is not one instruction — it is the
+gap between two of them. Atomicity has to cover the whole sequence.
+:::
+
+## The Critical Section {.smaller}
+
+<p class="fig"><img src="figs/fig-critical.svg" width="960" alt=""></p>
+
+Make the three instructions indivisible. On one core, that means turning
+interrupts off around them.
+
+::: {.notes}
+A critical section is a region that must *appear* atomic to everything else. It
+does not have to be fast; it has to be indivisible.
+
+On a single core there is a beautifully simple way to get that: while interrupts
+are off, nothing can preempt you. No interrupt, no scheduling decision, no other
+task. The three instructions run as one.
+
+That is the whole idea, and it is worth being explicit that it is a *hardware*
+mechanism, not a language feature. The language gives you a name for the region;
+the hardware gives you the guarantee.
+
+Two things to flag. The region must cover the entire read-modify-write, not just
+the write. And this only works because there is one core — with two, turning off
+your own interrupts does nothing to the other CPU, and you need a different
+mechanism. That is a later topic, but say it now so nobody thinks masking is
+universal.
+:::
+
+## Masking Defers, It Does Not Drop {.smaller}
+
+<p class="fig"><img src="figs/fig-deferred.svg" width="980" alt=""></p>
+
+The request is not thrown away. It waits in a pending flag and is taken the moment
+interrupts come back on.
+
+::: {.notes}
+This is the question that separates understanding from memorising.
+
+Turning interrupts off does not filter requests; it only closes the gate between
+"a request exists" and "the CPU acts on it". The request is recorded regardless.
+So when the gate reopens, the interrupt happens — a little late.
+
+Which means the real cost of a critical section is not correctness, it is
+**latency**. And the latency is exactly the length of the section.
+
+The subtle part: the pending flag is one bit per source. One request is remembered
+perfectly. Two requests from the same source are not — the second finds the flag
+already set. That is the next slide.
+
+One more distinction worth making: masking at the CPU never loses anything.
+Masking at the *device* — telling a peripheral to stop signalling — can lose
+things, depending on the device. Critical sections use the first.
+:::
+
+## So the Section Must Be Short {.smaller}
+
+<p class="fig"><img src="figs/fig-short.svg" width="1000" alt=""></p>
+
+Its length **is** the worst-case interrupt latency. And two events inside one
+window collapse into one pending flag — the event survives, the count does not.
+
+::: {.notes}
+Two costs, and they are different in kind.
+
+The first is a delay: everything that arrives during the section is served late.
+That is a bound you can state, and in a real-time system it is *the* bound — the
+number you quote when asked "how fast can you respond".
+
+The second is a loss of information: two events from one source inside one masked
+window leave one pending bit set. The handler runs once, not twice. If the events
+were ticks, the kernel's notion of time slips. If they were edges from an encoder,
+the position is wrong.
+
+Both are cured by the same thing: keep the section bounded and short. Not "short
+enough to be tidy" — short enough that the latency you promise is the latency you
+get.
+
+That is why the discussion question is the one it is.
+:::
+
+## Discussion {.smaller}
+
+1. **Why is it critical that critical sections don't take too long?**
+2. What does preemption buy that time slicing does not?
+3. Where does the scheduler actually run?
+4. `sleep_until()` fixes drift — what does it not fix?
+5. Why can a critical section lose a *count* but not an *event*?
+6. What does a longer tick period cost you?
+
+::: {.notes}
+Question 1 has three layers; give them in order.
+
+**Latency.** Masking does not drop the request, it defers the trap. So the length
+of the section *is* the worst-case interrupt latency, and that is the number a
+real-time system promises.
+
+**Coalescing.** The pending flag is one bit per source. Two events inside one
+section leave one flag set, and the handler runs once. The event is not lost; the
+count is. If those events were ticks, the kernel's clock slips.
+
+**Boundedness.** A section whose length you cannot state is worse than a long one
+whose length you can. "Short" is really "bounded".
+
+Q2: preemption bounds how long a high-priority task waits — in instruction
+boundaries, not in slices.
+
+Q3: the scheduler is not a thread. It runs inside whatever event changed the ready
+set — a tick, a block, a wake-up — at the point where the switch is safe.
+
+Q4: `sleep_until()` fixes drift, not resolution. With a coarse tick it cannot place
+a wake-up more finely than one tick, and it cannot help if the work exceeds the
+period.
+
+Q5: because the flag is a bit, and a bit records *that* something happened, not
+*how many* times.
+
+Q6: coarser wake-ups, more quantisation error, and a coarser bound on everything
+expressed in ticks.
+:::

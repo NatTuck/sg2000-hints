@@ -1,0 +1,63 @@
+/*-- scss:defaults --*/
+
+$presentation-heading-color: #1a4f8b;
+$presentation-heading-font-weight: 600;
+$link-color: #1a4f8b;
+
+/*-- scss:rules --*/
+
+.reveal h1,
+.reveal h2 {
+  text-transform: none;
+}
+
+.reveal .slide-number {
+  color: #1a4f8b;
+}
+
+.reveal .footer {
+  font-size: 0.5em;
+  color: #666;
+}
+
+/* the figures carry the argument; give them room and no chrome */
+.reveal p.fig {
+  margin: 0.1em 0 0.25em 0;
+  text-align: center;
+  line-height: 0;
+}
+
+.reveal img {
+  max-width: 100%;
+  border: none;
+  box-shadow: none;
+}
+
+/* body text under a figure: quiet, so the diagram stays the loudest thing */
+.reveal .slide p {
+  font-size: 0.78em;
+  line-height: 1.35;
+  color: #2b3a4a;
+}
+
+.reveal blockquote {
+  border-left: 4px solid #1a4f8b;
+  padding-left: 1em;
+  font-style: italic;
+  color: #2b3a4a;
+}
+
+/* inline code: a quiet chip, not a link */
+.reveal p code,
+.reveal li code {
+  color: #12365f;
+  background: #eef2f7;
+  padding: 0.04em 0.22em;
+  border-radius: 3px;
+}
+
+/* lists on a .smaller slide should not be the tallest thing on it */
+.reveal section.smaller ul,
+.reveal section.smaller ol {
+  font-size: 0.86em;
+}

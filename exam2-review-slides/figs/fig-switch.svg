@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="210" viewBox="0 0 1120 210">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1120" height="210" fill="#ffffff"/>
+<rect x="20.0" y="60.0" width="200.0" height="116.0" rx="10" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="120.0" y="102.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#12365f" font-weight="700">interrupt</text>
+<text x="120.0" y="130.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">the timer fires</text>
+<line x1="223.0" y1="118.0" x2="237.0" y2="118.0" stroke="#1a4f8b" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_1a4f8b)" opacity="1.0"/>
+<rect x="240.0" y="60.0" width="200.0" height="116.0" rx="10" fill="#ffffff" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="340.0" y="102.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#12365f" font-weight="700">save</text>
+<text x="340.0" y="130.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">where it was</text>
+<text x="340.0" y="150.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">and what it had</text>
+<line x1="443.0" y1="118.0" x2="457.0" y2="118.0" stroke="#1a4f8b" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_1a4f8b)" opacity="1.0"/>
+<rect x="460.0" y="60.0" width="200.0" height="116.0" rx="10" fill="#ffffff" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="560.0" y="102.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#12365f" font-weight="700">pick</text>
+<text x="560.0" y="130.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">the highest</text>
+<text x="560.0" y="150.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">priority ready</text>
+<line x1="663.0" y1="118.0" x2="677.0" y2="118.0" stroke="#1a4f8b" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_1a4f8b)" opacity="1.0"/>
+<rect x="680.0" y="60.0" width="200.0" height="116.0" rx="10" fill="#ffffff" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="780.0" y="102.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#12365f" font-weight="700">restore</text>
+<text x="780.0" y="130.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">that task's</text>
+<text x="780.0" y="150.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">saved context</text>
+<line x1="883.0" y1="118.0" x2="897.0" y2="118.0" stroke="#1a4f8b" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_1a4f8b)" opacity="1.0"/>
+<rect x="900.0" y="60.0" width="200.0" height="116.0" rx="10" fill="#ffffff" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="1000.0" y="102.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#12365f" font-weight="700">return</text>
+<text x="1000.0" y="130.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">into that task,</text>
+<text x="1000.0" y="150.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">not the old one</text>
+</svg>

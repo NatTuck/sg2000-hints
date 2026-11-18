@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="440" viewBox="0 0 1020 440">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1020" height="440" fill="#ffffff"/>
+<text x="60.0" y="46.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">the cost is latency</text>
+<rect x="60.0" y="74.0" width="260.0" height="46.0" rx="6" fill="#fbe4e4" stroke="#b91c1c" stroke-width="2" opacity="1.0"/>
+<text x="190.0" y="103.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#b91c1c" font-weight="700">critical section</text>
+<line x1="330.0" y1="97.0" x2="400.0" y2="97.0" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_b91c1c)" opacity="1.0"/>
+<rect x="410.0" y="74.0" width="300.0" height="46.0" rx="6" fill="#ffffff" stroke="#7ea2c8" stroke-width="2" opacity="1.0"/>
+<text x="560.0" y="103.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">worst-case interrupt latency</text>
+<text x="60.0" y="226.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">and the count is lost</text>
+<rect x="60.0" y="248.0" width="340.0" height="44.0" rx="0" fill="#fbe4e4" stroke="#b91c1c" stroke-width="2" opacity="1.0"/>
+<text x="230.0" y="276.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#b91c1c" font-weight="700">one masked window</text>
+<line x1="130.0" y1="314.0" x2="130.0" y2="296.0" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_c2410c)" opacity="1.0"/>
+<text x="130.0" y="334.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c">event</text>
+<line x1="300.0" y1="314.0" x2="300.0" y2="296.0" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_c2410c)" opacity="1.0"/>
+<text x="300.0" y="334.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c">event</text>
+<rect x="470.0" y="268.0" width="210.0" height="56.0" rx="8" fill="#ffffff" stroke="#c2410c" stroke-width="2" opacity="1.0"/>
+<text x="575.0" y="292.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f" font-weight="700">pending</text>
+<text x="575.0" y="312.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">one flag, not two</text>
+<path d="M 402 284 C 430 284, 440 296, 466 296" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#arw_c2410c)" opacity="1.0"/>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1000" height="500" fill="#ffffff"/>
+<rect x="60.0" y="70.0" width="560.0" height="86.0" rx="8" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="84.0" y="122.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="26" fill="#1a4f8b" font-weight="700">1</text>
+<text x="120.0" y="104.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f" font-weight="700">What must the software do?</text>
+<text x="120.0" y="126.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">fixes memory and MMU — fixes the tier</text>
+<line x1="340.0" y1="156.0" x2="340.0" y2="172.0" stroke="#7ea2c8" stroke-width="2" stroke-linecap="round" marker-end="url(#arw_7ea2c8)" opacity="1.0"/>
+<rect x="60.0" y="172.0" width="560.0" height="86.0" rx="8" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="84.0" y="224.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="26" fill="#1a4f8b" font-weight="700">2</text>
+<text x="120.0" y="206.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f" font-weight="700">What must happen at what speed?</text>
+<text x="120.0" y="228.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">fixes the interfaces, and whether</text>
+<text x="120.0" y="247.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">bit-banging is even possible</text>
+<line x1="340.0" y1="258.0" x2="340.0" y2="274.0" stroke="#7ea2c8" stroke-width="2" stroke-linecap="round" marker-end="url(#arw_7ea2c8)" opacity="1.0"/>
+<rect x="60.0" y="274.0" width="560.0" height="86.0" rx="8" fill="#f1ecd8" stroke="#c2410c" stroke-width="2" opacity="1.0"/>
+<text x="84.0" y="326.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="26" fill="#c2410c" font-weight="700">3</text>
+<text x="120.0" y="308.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f" font-weight="700">How many will ever exist?</text>
+<text x="120.0" y="330.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">fixes dev board vs module vs</text>
+<text x="120.0" y="349.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">chip-down vs silicon</text>
+<line x1="340.0" y1="360.0" x2="340.0" y2="376.0" stroke="#7ea2c8" stroke-width="2" stroke-linecap="round" marker-end="url(#arw_7ea2c8)" opacity="1.0"/>
+<rect x="60.0" y="376.0" width="560.0" height="86.0" rx="8" fill="#f1ecd8" stroke="#c2410c" stroke-width="2" opacity="1.0"/>
+<text x="84.0" y="428.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="26" fill="#c2410c" font-weight="700">4</text>
+<text x="120.0" y="410.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f" font-weight="700">Who eats it if this fails?</text>
+<text x="120.0" y="432.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">fixes the vendor, and whether</text>
+<text x="120.0" y="451.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">you need a product or a sample</text>
+<rect x="660.0" y="70.0" width="300.0" height="174.0" rx="8" fill="#eef7f0" stroke="#15803d" stroke-width="2.5" stroke-dasharray="6,4" opacity="1.0"/>
+<text x="680.0" y="100.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#15803d" font-weight="700">and then, honestly:</text>
+<text x="680.0" y="132.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">What is this team</text>
+<text x="680.0" y="156.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">actually good at?</text>
+<text x="680.0" y="190.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">Because that is the</text>
+<text x="680.0" y="210.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">burden you can carry.</text>
+<text x="680.0" y="232.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">The others you cannot.</text>
+<text x="660.0" y="300.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#c2410c" font-weight="700">The order matters.</text>
+<text x="660.0" y="326.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">Question 1 eliminates</text>
+<text x="660.0" y="348.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">most of the catalogue</text>
+<text x="660.0" y="370.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">before you ever read</text>
+<text x="660.0" y="392.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">a spec sheet.</text>
+</svg>

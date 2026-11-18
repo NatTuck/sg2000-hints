@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1000" height="500" fill="#ffffff"/>
+<line x1="290.0" y1="84.0" x2="290.0" y2="396.0" stroke="#e9edf3" stroke-width="1" stroke-linecap="round" opacity="1.0"/>
+<text x="290.0" y="418.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">$0</text>
+<line x1="418.6" y1="84.0" x2="418.6" y2="396.0" stroke="#e9edf3" stroke-width="1" stroke-linecap="round" opacity="1.0"/>
+<text x="418.6" y="418.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">$100</text>
+<line x1="547.1" y1="84.0" x2="547.1" y2="396.0" stroke="#e9edf3" stroke-width="1" stroke-linecap="round" opacity="1.0"/>
+<text x="547.1" y="418.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">$200</text>
+<line x1="675.7" y1="84.0" x2="675.7" y2="396.0" stroke="#e9edf3" stroke-width="1" stroke-linecap="round" opacity="1.0"/>
+<text x="675.7" y="418.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">$300</text>
+<line x1="804.3" y1="84.0" x2="804.3" y2="396.0" stroke="#e9edf3" stroke-width="1" stroke-linecap="round" opacity="1.0"/>
+<text x="804.3" y="418.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">$400</text>
+<rect x="290.0" y="46.0" width="20.0" height="12.0" rx="3" fill="#e9edf3" stroke="#7ea2c8" stroke-width="1.5" opacity="1.0"/>
+<text x="318.0" y="58.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">launch price</text>
+<rect x="440.0" y="46.0" width="20.0" height="12.0" rx="3" fill="#f6dde7" stroke="#b91c1c" stroke-width="1.5" opacity="1.0"/>
+<text x="468.0" y="58.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#b91c1c" font-weight="700">Nov 2026</text>
+<text x="266.0" y="140.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f" font-weight="700">Pi 4   1 GB</text>
+<rect x="290.0" y="100.0" width="45.0" height="18.0" rx="3" fill="#e9edf3" stroke="#7ea2c8" stroke-width="1.5" opacity="1.0"/>
+<text x="345.0" y="114.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">$35</text>
+<rect x="290.0" y="126.0" width="45.0" height="18.0" rx="3" fill="#f6dde7" stroke="#b91c1c" stroke-width="1.5" opacity="1.0"/>
+<text x="345.0" y="140.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280" font-weight="700">$35</text>
+<text x="266.0" y="220.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f" font-weight="700">Pi 5   4 GB</text>
+<rect x="290.0" y="180.0" width="77.1" height="18.0" rx="3" fill="#e9edf3" stroke="#7ea2c8" stroke-width="1.5" opacity="1.0"/>
+<text x="377.1" y="194.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">$60</text>
+<rect x="290.0" y="206.0" width="167.1" height="18.0" rx="3" fill="#f6dde7" stroke="#b91c1c" stroke-width="1.5" opacity="1.0"/>
+<text x="467.1" y="220.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#b91c1c" font-weight="700">$130</text>
+<text x="266.0" y="300.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f" font-weight="700">Pi 5   8 GB</text>
+<rect x="290.0" y="260.0" width="102.9" height="18.0" rx="3" fill="#e9edf3" stroke="#7ea2c8" stroke-width="1.5" opacity="1.0"/>
+<text x="402.9" y="274.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">$80</text>
+<rect x="290.0" y="286.0" width="257.1" height="18.0" rx="3" fill="#f6dde7" stroke="#b91c1c" stroke-width="1.5" opacity="1.0"/>
+<text x="557.1" y="300.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#b91c1c" font-weight="700">$200</text>
+<text x="266.0" y="380.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f" font-weight="700">Pi 5  16 GB</text>
+<rect x="290.0" y="340.0" width="154.3" height="18.0" rx="3" fill="#e9edf3" stroke="#7ea2c8" stroke-width="1.5" opacity="1.0"/>
+<text x="454.3" y="354.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">$120</text>
+<rect x="290.0" y="366.0" width="495.0" height="18.0" rx="3" fill="#f6dde7" stroke="#b91c1c" stroke-width="1.5" opacity="1.0"/>
+<text x="795.0" y="380.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#b91c1c" font-weight="700">$385</text>
+<line x1="60.0" y1="440.0" x2="940.0" y2="440.0" stroke="#7ea2c8" stroke-width="1" stroke-linecap="round" stroke-dasharray="4,4" opacity="1.0"/>
+<text x="60.0" y="468.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f">Same family. Same vendor. Same month. The 1 GB board did not move at all.</text>
+<text x="60.0" y="494.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#c2410c" font-weight="700">The 16 GB board went up 3.2×. The only variable is how much DRAM is on it.</text>
+</svg>

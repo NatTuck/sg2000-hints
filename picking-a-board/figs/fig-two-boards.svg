@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="470" viewBox="0 0 1000 470">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1000" height="470" fill="#ffffff"/>
+<rect x="40.0" y="50.0" width="440.0" height="330.0" rx="8" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2.5" opacity="1.0"/>
+<text x="60.0" y="84.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#12365f" font-weight="700">Pi 4, 1 GB</text>
+<text x="460.0" y="84.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#1a4f8b" font-weight="700">$35</text>
+<text x="60.0" y="126.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">memory</text>
+<text x="190.0" y="126.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">1 GB DRAM</text>
+<line x1="60.0" y1="140.0" x2="460.0" y2="140.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="60.0" y="162.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">MMU</text>
+<text x="190.0" y="162.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">yes</text>
+<line x1="60.0" y1="176.0" x2="460.0" y2="176.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="60.0" y="198.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">clock</text>
+<text x="190.0" y="198.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">1.5 GHz, 4 cores</text>
+<line x1="60.0" y1="212.0" x2="460.0" y2="212.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="60.0" y="234.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">software</text>
+<text x="190.0" y="234.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">Linux, Python, TCP/IP</text>
+<line x1="60.0" y1="248.0" x2="460.0" y2="248.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="60.0" y="270.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">Ethernet</text>
+<text x="190.0" y="270.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">gigabit, built in</text>
+<line x1="60.0" y1="284.0" x2="460.0" y2="284.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="60.0" y="306.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">a pin is</text>
+<text x="190.0" y="306.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">not yours to time</text>
+<line x1="60.0" y1="320.0" x2="460.0" y2="320.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="60.0" y="342.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">fails at</text>
+<text x="190.0" y="342.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">a 50 µs deadline</text>
+<rect x="520.0" y="50.0" width="440.0" height="330.0" rx="8" fill="#f1ecd8" stroke="#c2410c" stroke-width="2.5" opacity="1.0"/>
+<text x="540.0" y="84.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#12365f" font-weight="700">STM32F407 board</text>
+<text x="940.0" y="84.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="21" fill="#c2410c" font-weight="700">~$25</text>
+<text x="540.0" y="126.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">memory</text>
+<text x="670.0" y="126.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">192 KB SRAM</text>
+<line x1="540.0" y1="140.0" x2="940.0" y2="140.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="540.0" y="162.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">MMU</text>
+<text x="670.0" y="162.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">no</text>
+<line x1="540.0" y1="176.0" x2="940.0" y2="176.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="540.0" y="198.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">clock</text>
+<text x="670.0" y="198.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">168 MHz, 1 core</text>
+<line x1="540.0" y1="212.0" x2="940.0" y2="212.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="540.0" y="234.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">software</text>
+<text x="670.0" y="234.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">bare metal, or an RTOS</text>
+<line x1="540.0" y1="248.0" x2="940.0" y2="248.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="540.0" y="270.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">Ethernet</text>
+<text x="670.0" y="270.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">MAC only, needs a PHY</text>
+<line x1="540.0" y1="284.0" x2="940.0" y2="284.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="540.0" y="306.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">a pin is</text>
+<text x="670.0" y="306.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">yours to the cycle</text>
+<line x1="540.0" y1="320.0" x2="940.0" y2="320.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.25"/>
+<text x="540.0" y="342.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">fails at</text>
+<text x="670.0" y="342.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">a TCP stack and a filesystem</text>
+<text x="500.0" y="220.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#6b7280" font-weight="700">vs</text>
+<line x1="40.0" y1="404.0" x2="960.0" y2="404.0" stroke="#7ea2c8" stroke-width="1" stroke-linecap="round" stroke-dasharray="4,4" opacity="1.0"/>
+<text x="40.0" y="434.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#c2410c" font-weight="700">Same order of money. Nothing else in common.</text>
+<text x="40.0" y="460.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f">A price is not a position on a single axis.</text>
+</svg>

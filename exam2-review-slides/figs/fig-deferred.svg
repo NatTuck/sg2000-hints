@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="380" viewBox="0 0 1000 380">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1000" height="380" fill="#ffffff"/>
+<text x="104.0" y="136.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f" font-weight="700">interrupt</text>
+<text x="104.0" y="276.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f" font-weight="700">CPU</text>
+<rect x="340.0" y="110.0" width="280.0" height="40.0" rx="4" fill="#fbe0d3" stroke="#c2410c" stroke-width="2" opacity="1.0"/>
+<text x="480.0" y="136.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f" font-weight="700">pending</text>
+<line x1="340.0" y1="90.0" x2="340.0" y2="107.0" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_c2410c)" opacity="1.0"/>
+<text x="340.0" y="80.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#c2410c" font-weight="700">interrupt arrives</text>
+<rect x="120.0" y="250.0" width="500.0" height="40.0" rx="4" fill="#fbe4e4" stroke="#b91c1c" stroke-width="2" opacity="1.0"/>
+<text x="370.0" y="276.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#b91c1c" font-weight="700">interrupts masked</text>
+<rect x="620.0" y="250.0" width="180.0" height="40.0" rx="4" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="710.0" y="276.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f" font-weight="700">handler</text>
+<line x1="620.0" y1="56.0" x2="620.0" y2="312.0" stroke="#6b7280" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 5" opacity="1.0"/>
+<text x="630.0" y="70.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280" font-weight="700">unmasked here</text>
+<line x1="620.0" y1="156.0" x2="620.0" y2="244.0" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_c2410c)" opacity="1.0"/>
+<text x="60.0" y="352.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f" font-weight="700">late, never lost</text>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="530" viewBox="0 0 1020 530">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1020" height="530" fill="#ffffff"/>
+<rect x="40.0" y="100.0" width="220.0" height="130.0" rx="8" fill="#dcf0e2" stroke="#1a4f8b" stroke-width="2.5" opacity="1.0"/>
+<text x="150.0" y="134.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#12365f" font-weight="700">Dev board</text>
+<text x="150.0" y="166.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">you buy it,</text>
+<text x="150.0" y="188.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">it works</text>
+<text x="150.0" y="272.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">NRE</text>
+<text x="150.0" y="298.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#c2410c" font-weight="700">$0</text>
+<text x="150.0" y="332.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">risk sits with</text>
+<text x="150.0" y="354.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f">the vendor</text>
+<rect x="280.0" y="100.0" width="220.0" height="130.0" rx="8" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2.5" opacity="1.0"/>
+<text x="390.0" y="134.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#12365f" font-weight="700">Module / SOM</text>
+<text x="390.0" y="166.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">you design the</text>
+<text x="390.0" y="188.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">carrier board</text>
+<text x="390.0" y="272.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">NRE</text>
+<text x="390.0" y="298.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#c2410c" font-weight="700">~$3k</text>
+<text x="390.0" y="332.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">risk sits with</text>
+<text x="390.0" y="354.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f">shared</text>
+<rect x="520.0" y="100.0" width="220.0" height="130.0" rx="8" fill="#f1ecd8" stroke="#1a4f8b" stroke-width="2.5" opacity="1.0"/>
+<text x="630.0" y="134.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#12365f" font-weight="700">Chip-down</text>
+<text x="630.0" y="166.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">you design power,</text>
+<text x="630.0" y="188.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">DDR, impedance</text>
+<text x="630.0" y="272.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">NRE</text>
+<text x="630.0" y="298.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#c2410c" font-weight="700">~$40k</text>
+<text x="630.0" y="332.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">risk sits with</text>
+<text x="630.0" y="354.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f">you</text>
+<rect x="760.0" y="100.0" width="220.0" height="130.0" rx="8" fill="#f6dde7" stroke="#1a4f8b" stroke-width="2.5" opacity="1.0"/>
+<text x="870.0" y="134.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" fill="#12365f" font-weight="700">Custom silicon</text>
+<text x="870.0" y="166.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">you design</text>
+<text x="870.0" y="188.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6b7280">the chip</text>
+<text x="870.0" y="272.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">NRE</text>
+<text x="870.0" y="298.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#c2410c" font-weight="700">~$2M+</text>
+<text x="870.0" y="332.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">risk sits with</text>
+<text x="870.0" y="354.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f">you, alone</text>
+<line x1="70.0" y1="40.0" x2="910.0" y2="40.0" stroke="#7ea2c8" stroke-width="2" stroke-linecap="round" marker-end="url(#arw_7ea2c8)" opacity="1.0"/>
+<text x="70.0" y="30.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" font-style="italic">more of your engineering →</text>
+<line x1="910.0" y1="66.0" x2="70.0" y2="66.0" stroke="#c2410c" stroke-width="2" stroke-linecap="round" marker-end="url(#arw_c2410c)" opacity="1.0"/>
+<text x="910.0" y="86.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#c2410c" font-style="italic">← more of someone else's</text>
+<line x1="40.0" y1="400.0" x2="980.0" y2="400.0" stroke="#7ea2c8" stroke-width="1" stroke-linecap="round" stroke-dasharray="4,4" opacity="1.0"/>
+<text x="40.0" y="432.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f">Same silicon at every rung. What changes is how much of the circuit, the</text>
+<text x="40.0" y="456.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f">bring-up, the certification and the support you have agreed to own.</text>
+<text x="40.0" y="492.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#c2410c" font-weight="700">The rung you can afford is not the rung with the lowest unit cost.</text>
+<text x="40.0" y="518.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#c2410c" font-weight="700">It is the rung whose risks you can actually carry.</text>
+</svg>

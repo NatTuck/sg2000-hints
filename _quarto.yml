@@ -20,38 +20,33 @@ website:
       - text: Boot Slides
         menu:
           - boot-slides/index.qmd
-          - boot-slides/refs.md
       - text: Why an OS?
         menu:
           - freertos-slides/index.qmd
-          - freertos-slides/refs.md
       - text: Oz64 Port
         menu:
           - oz64-image-slides/index.qmd
-          - oz64-image-slides/refs.md
       - text: I2C
         menu:
           - i2c-slides/index.qmd
-          - i2c-slides/refs.md
       - text: Memory Hierarchy
         menu:
           - memory-slides/index.qmd
-          - memory-slides/refs.md
       - text: Beyond the CPU
         menu:
           - power-slides/index.qmd
-          - power-slides/refs.md
       - text: Pipelining
         menu:
           - pipelining-slides/index.qmd
       - text: GPUs
         menu:
           - gpu-slides/index.qmd
-          - gpu-slides/refs.md
       - text: Neural Processor
         menu:
           - npu-slides/index.qmd
-          - npu-slides/refs.md
+      - text: Picking a Board
+        menu:
+          - picking-a-board/index.qmd
   search: true
 
 format:

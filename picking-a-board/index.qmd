@@ -1,0 +1,1174 @@
+---
+title: "Picking a Board"
+subtitle: "From a dime to a datacenter — and why the Pi costs $200"
+author: "CS 4250 — Computer Architecture"
+date: today
+price-date: "2026-11-17"
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    slide-number: true
+    incremental: false
+    controls: true
+    progress: true
+    hash: true
+    center: false
+    code-line-numbers: false
+    chalkboard: true
+    footer: "CS 4250 · Picking a Board — all prices as of {{< meta price-date >}}"
+    preview-links: auto
+    fig-align: center
+    width: 1280
+    height: 800
+    margin: 0.08
+---
+
+## Three Boards on This Table {.smaller}
+
+- **A CH32V003.** About ten cents. **2 KB** of RAM. No operating system.
+- **A Milk-V Duo S.** From $9.90. **512 MB**. Linux.
+- **A Raspberry Pi 5, 8 GB.** $200. **8 GB**. Linux, and a usable desktop.
+
+All three blink an LED in about five lines of code.
+
+### So which one is the best board?
+
+::: {.notes}
+Start physical, not conceptual. Put three boards on the desk — the Duo S, the
+LaunchPad, and a VisionFive — and point out that every one of them blinks an LED in
+five lines of code. Then read the numbers on the slide.
+
+Then ask the question the whole lecture is about: **which one is the best board?**
+
+Let them answer. Somebody will say "the Pi" or "the fast one". Sit with it for a
+second. Then: the question has no content yet. Best *at what*, for *whom*, in *what
+quantity*, with *whose money*?
+
+That is not a rhetorical dodge. It is the actual shape of the problem, and the rest
+of the hour is about making it precise enough to act on.
+:::
+
+# Part 0 — Framing
+
+## What You Are Choosing {.smaller}
+
+There is no best board. There is only the bundle of decisions somebody else already
+made for you, and whether you can live with them.
+
+| you are really deciding | because it fixes |
+|---|---|
+| what software must run | **memory**, and whether there is an MMU |
+| what must happen at what speed | **interfaces**, and whether a pin is yours to time |
+| how many will ever exist | **board vs module vs chip-down vs silicon** |
+| who eats it when it fails | **which vendor you can trust** |
+
+::: {.notes}
+Four questions. Everything else is detail.
+
+Notice what is *not* on the list: clock speed, core count, TOPS, benchmark scores.
+Those matter, but they never decide the architecture of a project. Memory does.
+Interfaces do. Volume does.
+
+The fourth one is the one students skip. "Who eats it when it fails" is a real
+engineering question, and it is why industrial customers pay more for the same
+silicon from a vendor with a support contract and a ten-year part.
+
+Keep the thesis for later; do not give it away yet.
+:::
+
+## The Claim I Want to Make {.smaller}
+
+> A development board is a piece of advertising that costs money to print.
+>
+> The vendor's bet is that you will design your own board later.
+>
+> Your job, when you pick one, is to work out which side of that bet you are on —
+> and whether you intend to pay it back.
+
+::: {.notes}
+Say this slowly. It is the spine of the lecture and it will sound cynical at first,
+so immediately qualify it.
+
+It is not a criticism. Advertising is a legitimate business model and it is the
+reason a student can buy a 300 MHz dual-core board with a debugger for four dollars.
+The chip vendor is genuinely subsidising your education, because the alternative is
+that you never learn their part exists.
+
+The question is only ever: **is this a gift, a sample, or a product?** Because those
+three things have different lifetimes, different support, and — as of this year —
+very different prices.
+
+That last clause is what the second half of the deck is about.
+:::
+
+## Roadmap {.smaller}
+
+1. **A board is not a chip** — what you actually bought, and the ladder above it
+2. **The ladder is real** — price buys memory, an MMU, and interfaces
+3. **The economics** — NRE against volume, and why the board usually wins
+4. **Two kinds of dev board** — the advertisement and the product
+5. **What a price is** — the Pi, and the $20 board that was never $20
+6. **Where the ladder breaks** — four devices that do not trade in these currencies
+7. **Picking** — a procedure, and the question nobody asks
+
+::: {.notes}
+Parts I–V are the straightforward story: more money buys more board, and there is a
+clean economic reason most projects should ship the dev board.
+
+Part VI is the correction. The ladder is a good model that fails in specific,
+instructive ways, and a student who only knows the ladder will pick badly the first
+time they meet a real-time constraint or an FPGA.
+
+If you have to cut this lecture in half, cut Parts II and III down to their
+conclusions and keep I, IV, V, VI.
+:::
+
+# Part I — A Board Is Not a Chip
+
+## What You Actually Bought
+
+<p class="fig"><img src="figs/fig-board-anatomy.svg" width="1000" alt=""></p>
+
+The chip is somewhere between **10% and 30%** of the bill of materials. Everything
+else on that board is a decision somebody made on your behalf.
+
+::: {.notes}
+Walk the blocks. The chip is the box on the left; everything to its right is the
+board *around* the chip.
+
+**DRAM is usually the single biggest line item**, and that is going to matter a lot
+later. On a Linux board the memory can cost more than the SoC.
+
+**Power** is the block students underestimate. A modern SoC wants six to eight rails
+in a specific order, with specific ramp rates. Get the sequencing wrong and the chip
+either refuses to boot or browns out under load. On a dev board somebody else
+already got this right, and you never see it.
+
+**Debug** is the block that gives the game away. On an evaluation board, the onboard
+debug probe frequently costs more than the entire board does. TI and ST are not
+selling you a $13 board; they are selling you a $13 *sample* that happens to include
+a $20 programmer.
+
+Finish on the punchline: you are not buying a chip, you are buying these five
+answers. Ask them which of the five they would most hate to get wrong.
+:::
+
+## The Board Is a Reference Design {.smaller}
+
+Almost every vendor publishes the **full schematic and layout** of their dev board.
+That is not generosity. It is the instruction manual for the board you are supposed
+to build instead.
+
+The Efinix Forgix — an RP2354 and a Trion T8 FPGA on one $50 board — says the quiet
+part out loud:
+
+> "Everything on the board is also open source, with the schematics, KiCad project,
+> and example designs all published for developers to explore and build on."
+>
+> "The Teensy-compatible footprint means it drops straight into a breadboard for
+> prototyping, **then transfers into the final product**."
+
+::: {.notes}
+Two things to draw out of this.
+
+**First**: the schematic is the product. A dev board is a worked example of "here is
+a circuit that runs our chip". You are meant to copy it, and the vendor would be
+delighted if you did, because then you are buying their chip by the thousand.
+
+**Second, and this is the good one**: that last sentence. A vendor is openly
+designing a dev board that can *be* the final product. Not "evaluate with this and
+then design your own" — "prototype with this, then ship it". The board is built to
+make that transition cheap, down to the Teensy footprint and the single USB-C.
+
+That is not an accident and it is not a marketing slip. It is the rational thing to
+do when most of your customers are never going to design a custom board. Hold that
+thought; Part IV is about what happens when enough people take the vendor up on it.
+
+Forgix specifics, if asked: RP2354 plus Efinix Trion T8F49, 7,384 logic elements,
+QSPI PSRAM, $50, single USB-C configures both devices. Source: Efinix blog,
+27 August 2026.
+:::
+
+## Four Ways to Own the Same Silicon
+
+<p class="fig"><img src="figs/fig-ladder.svg" width="1000" alt=""></p>
+
+::: {.notes}
+The silicon is the same at every rung. What changes is how much of the circuit, the
+bring-up, the certification and the support you have agreed to own.
+
+**Dev board.** You buy it, it works, you design nothing. NRE zero.
+
+**Module or SOM.** You design a carrier board — connectors, power, your actual I/O.
+The vendor keeps the hard part (the DDR routing, the power sequencing) on their PCB.
+This is where most industrial products live.
+
+**Chip-down.** You design the whole thing. Power sequencing, DDR routing with length
+matching and impedance control, EMC, and you own the certification. This is where
+projects die, because the failure mode is "it does not boot and you do not know why"
+and you have no reference board to compare against.
+
+**Custom silicon.** You design the chip. Nobody in this room is doing this for a
+class project, and almost nobody does it for a startup either.
+
+Do not let them think the ladder is a maturity model. It is not "more advanced is
+better". It is a trade: NRE now, unit cost later, and risk always.
+:::
+
+## What Each Rung Costs You {.smaller}
+
+| rung | you design | NRE | what you now own |
+|---|---|---|---|
+| **Dev board** | nothing | $0 | nothing |
+| **Module / SOM** | carrier, connectors, power | ~$3k | your board's yield |
+| **Chip-down** | power sequencing, DDR routing, impedance, EMC | ~$40k | all of it, including EMC |
+| **Custom silicon** | the chip | ~$2M+ | everything, forever |
+
+The NRE column is the one nobody budgets for, and it is not the money — it is the
+**months**.
+
+::: {.notes}
+Be honest about these numbers: they are orders of magnitude, not quotes. A simple
+four-layer board with a module on it is a few thousand dollars of tooling and a
+weekend of layout. A six-layer board with DDR3 routing, impedance control and
+certification is tens of thousands. A 28 nm mask set is around two million dollars
+before you have written a line of RTL.
+
+The point that actually lands with students is the second half of the sentence:
+**the NRE is not mostly money, it is mostly time and risk.**
+
+Ask: how long does it take to bring up a custom board with DDR on it, when you have
+never done one before, and what is your deadline? Then point out that the dev board
+in their hand was already brought up by somebody who has done it four hundred times,
+and it cost them $40.
+
+That is the whole economic argument, and we are about to make it quantitative.
+:::
+
+# Part II — The Ladder Is Real
+
+## The Ladder, Priced {.smaller}
+
+| board | RAM | MMU | what runs on it | price |
+|---|---|---|---|---|
+| CH32V003 (chip) | **2 KB** | no | bare metal | ~$0.10 |
+| Raspberry Pi Pico | **264 KB** | no | bare metal, MicroPython | $4 |
+| STM32F407 board | **192 KB** | no | bare metal, FreeRTOS | ~$25 |
+| Milk-V Duo S (SG2000) | **512 MB** | yes | Linux | from $9.90 |
+| VisionFive 2 Lite, 4 GB | **4 GB** | yes | Linux | $107.99 |
+| Raspberry Pi 5, 8 GB | **8 GB** | yes | Linux, a desktop | $200 |
+
+Seven orders of magnitude of memory. Note that the $9.90 board and the $200 board
+are both Linux.
+
+::: {.notes}
+This table is the straightforward scaling story, and it is worth being explicit that
+it is real: across most of the market, more money does buy more board, and the
+dominant variable is memory.
+
+**Read the price column against the RAM column, not against the clock column.** The
+STM32F407 board at ~$25 has 192 KB. The Duo S at $9.90 has 512 MB. Same order of
+money, and one has 2,700 times the memory. Clock speed is not what separates them.
+
+**Say the last line out loud**: a $9.90 board and a $200 board both run Linux. So
+"does it run Linux" is not the question that separates the tiers. "How much memory,
+and what interfaces" is.
+
+Prices dated {{< meta price-date >}}: Pico $4.00 and Pi 5 8 GB $200.00 at Adafruit;
+Duo S "from $9.90" at milkv.io; VisionFive 2 Lite 4 GB $107.99 on Amazon. The
+STM32F407 figure is a typical board price, not a single SKU. CH32V003 as the
+"10-cent" part per CNX Software.
+
+**The CH32V003 caveat, if somebody knows the part**: its 2 KB is real, and you can
+do USB on it — in *software*, bit-banged. There is no USB peripheral. That is a nice
+illustration of the no-MMU tier: the pin is yours, and so is the protocol.
+:::
+
+## What the Price Buys: Memory {.smaller}
+
+Memory is not a specification. It is **the thing that decides what software exists**.
+
+| memory | what you can have |
+|---|---|
+| **2–8 KB** | one loop, no allocator, no stack depth |
+| **64–512 KB** | an RTOS, a small TCP stack, a display driver |
+| **32 MB+** | an MMU, a kernel, a filesystem, a Python interpreter |
+| **1 GB+** | a browser, a compiler, a desktop |
+
+::: {.notes}
+The jumps are not linear, they are categorical. Each row is a different discipline.
+
+At 2 KB you are writing code where every local variable is a decision, and you will
+run out of stack before you run out of ideas. No `malloc`. Honestly no `printf`.
+
+At 264 KB — the Pico — you get MicroPython, which means you get to teach a
+first-year student without a toolchain. You also get a TCP stack if you try.
+
+At 32 MB the MMU appears and everything changes. That is the next slide.
+
+At 1 GB you are running an operating system that was designed by people who assumed
+memory was free, and it will happily use all of it.
+
+Ask them: where on this table does their final project live? Most will not know, and
+that is the first thing they should work out.
+:::
+
+## The MMU Line {.smaller}
+
+The single biggest discontinuity in the whole ladder is not memory. It is whether
+there is an **MMU**.
+
+<div class="cols">
+<div class="col">
+
+**No MMU**
+
+- bare metal, or an RTOS
+- you own every cycle
+- a pin is yours to time
+- failures are timing failures
+
+</div>
+<div class="col">
+
+**MMU**
+
+- Linux, and everything above it
+- the scheduler owns your pin
+- a 50 µs deadline is not achievable
+- failures are *usually* timing failures
+
+</div>
+</div>
+
+::: {.notes}
+This is the slide to slow down on, because it is where students' mental models break
+in both directions.
+
+**Crossing to the left** (Linux to MCU) is what you do when you discover your
+real-time constraint is real. A servo update, a WS2812 chain, an I2C clock stretch
+that must happen within microseconds — under Linux these are unreliable, not
+impossible, and "unreliable" is worse than impossible because it works in the lab.
+
+**Crossing to the right** (MCU to Linux) is what you do when you discover you need a
+filesystem, or TLS, or a Python library, or more than 512 KB.
+
+The course board is interesting precisely because it refuses the choice: the SG2000
+has an 8051 core whose whole reason for existing is to do the real-time I/O that the
+Linux side cannot. That is not a bonus feature. That is the vendor admitting the
+line is real and charging you for a way across it.
+
+Point at the right-hand column's last line. Under Linux, your failures are *usually*
+timing failures — and they will be intermittent, and they will not reproduce when
+the TA is watching.
+:::
+
+## What the Price Buys: Interfaces {.smaller}
+
+Bit-banging works until it doesn't. The three regimes:
+
+| interface | how it is done | what it costs you |
+|---|---|---|
+| I²C, UART, a few MHz SPI | **bit-bang it**, or a simple peripheral | nothing, it is just code |
+| USB, 100M Ethernet, SD card | **hard peripheral**, or a PIO block | pins, and the pin-mux table |
+| PCIe, gigabit, MIPI, DDR | **only** a hard controller | a different class of chip |
+
+::: {.notes}
+Three regimes, and the boundary between the first two is where students get
+surprised.
+
+**Bit-banging is legitimate and it works.** You can do I2C, UART and a few MHz of
+SPI on almost any pin with a timing loop. That is what makes the cheap tier so
+capable.
+
+**The middle regime is where it stops.** USB full speed at 12 Mb/s is roughly the
+limit of what a determined person does in software — the CH32V003 does exactly that,
+in software, which is impressive and also why it is a 10-cent part with a software
+USB stack. Ethernet you do not bit-bang.
+
+**The top regime is not a firmware problem at all.** PCIe, gigabit, MIPI, DDR — these
+are hard controllers or nothing. If the chip does not have one, no amount of clever
+code gets you one. This is the point the GPU lecture made from the other side: the
+reason a GPU is a card is that it needs PCIe, and PCIe is a hard block.
+
+The practical consequence: **count the pin-mux conflicts before you commit to a part
+number.** The SG2000 has four GPIO banks; the Duo S board brings out 39 pins, because
+the other pads are Ethernet, USB, camera, display and console.
+:::
+
+## GPIO: More Pins, Less Utility {.smaller}
+
+Pin count goes **up** as chips get bigger. The utility of each pin goes **down**.
+
+- **10-cent tier** — a pin is a UART, a PWM, a button and a bit-banged bus, all at once
+- **$25 tier** — a pin is *either* RMII_TXD0 *or* a GPIO *or* a timer output
+- **$200 tier** — the header is for management: fan enable, reset, a status LED
+
+Your own board: the SG2000 has **four GPIO banks** and a pinmux chapter that runs for
+pages. The Duo S brings out **39** of them.
+
+::: {.notes}
+This is the observation that surprises people who have only used small parts.
+
+On a cheap MCU, the datasheet's alternate-function table is short and mostly
+optional. You can use almost any pin for almost anything, and if you need a fourth
+UART you write one.
+
+On a big SoC the table is enormous and *exclusive*. Every pin has five or six
+possible functions and you pick one. Choose wrong and a peripheral silently does not
+work — not an error, just nothing.
+
+The tell for the top tier: look at what the 40-pin header is *for* on a modern SBC.
+It is not the data path. It is enable lines, reset lines, and LEDs. If you need
+bandwidth you use PCIe or Ethernet, because the pins cannot carry it.
+
+Then make the connection to the course: the SG2000's 8051 core exists to service the
+real-time I/O that the Linux-managed GPIO cannot. A chip that includes a whole second
+processor to handle its pins is telling you something about its pins.
+:::
+
+## Two Boards, Same Money, Different Universes
+
+<p class="fig"><img src="figs/fig-two-boards.svg" width="1000" alt=""></p>
+
+::: {.notes}
+Everything in Part II has been "more dollars, more capability". This slide breaks it,
+and it is the bridge to Part VI.
+
+Thirty-five dollars buys a quad-core 1.5 GHz board with a gigabit PHY, an MMU, and
+a full Linux userland. Roughly twenty-five dollars buys a single-core 168 MHz part
+with 192 KB and an Ethernet MAC that needs an external PHY.
+
+Neither is better. The Pi cannot hit a 50-microsecond deadline and the STM32 cannot
+open a TLS connection without you writing it.
+
+**A price is not a position on a single axis.** That is the sentence to leave them
+with before the economics section, because the economics section is about to explain
+*why* the axis is not the one they think.
+:::
+
+# Part III — The Economics
+
+## NRE Against Volume
+
+<p class="fig"><img src="figs/fig-nre.svg" width="1020" alt=""></p>
+
+::: {.notes}
+This is the money chart and the most important figure in the deck. Take it slowly.
+
+Both axes are logarithmic. The horizontal axis is how many units you will *ever*
+build — not per year, ever. The vertical axis is cost per unit, including your NRE
+amortised over that volume.
+
+Each line is a rung of the ladder. The dev board is flat, because you pay $200
+whether you buy one or a million. The others start catastrophically high — the ASIC
+costs two million dollars for the first unit — and fall as the NRE is spread.
+
+**The crossings are the whole argument.** Left of a crossing, the simpler rung is
+cheaper. Right of it, the more committed rung wins. There is nothing moral here; it
+is arithmetic.
+
+**Be explicit that the numbers are illustrative orders of magnitude**, as the figure
+says on its face. The shape is the lesson, not the digits. If a student asks for real
+quotes, that is a great question and the answer is "get three, and add six months".
+
+Green box: almost every project in this room is inside it. That is not a criticism.
+:::
+
+## Where the Lines Cross {.smaller}
+
+| you are comparing | break-even | what it means |
+|---|---|---|
+| dev board → module | **~40 units** | below 40, buy the board |
+| module → chip-down | **~600 units** | below 600, keep the module |
+| chip-down → custom silicon | **~40,000 units** | below 40k, do not tape out |
+
+Read the middle row again. **Six hundred units** is the number that decides most
+hardware startups.
+
+::: {.notes}
+These follow from the NRE figures in the previous slide, and they are the numbers
+worth remembering.
+
+**Forty units** is why a class project, a demo, or a one-off instrument should never
+see a custom PCB. You will spend more on tooling than on boards.
+
+**Six hundred units** is the real decision point. Below it, a module and a carrier
+board is right. Above it, chip-down starts to pay, and you take on DDR routing and
+EMC to get there. Notice how many "we built our own board!" stories come from teams
+that shipped four hundred units and would have been better off with a carrier.
+
+**Forty thousand** for silicon. This is why "we'll just make our own chip" is a
+sentence that should always be followed by "with whose two million dollars, and what
+do we do for the eighteen months in between?"
+
+Caveat to state honestly: these are sensitive to the NRE assumption. If your board
+is simple, the first crossing moves left. If it has DDR and needs certification, it
+moves right, a lot.
+:::
+
+## Do the Arithmetic for Your Project {.smaller}
+
+| units | the right answer | why |
+|---|---|---|
+| **1** — a class project | dev board | NRE is infinite, unit cost is irrelevant |
+| **30** — a lab instrument | dev board | $40k NRE over 30 units is $1,300 each |
+| **300** — a pilot run | module + carrier | you get your form factor, you keep the hard part |
+| **30,000** — a product | chip-down | now the NRE is the cheap part |
+
+::: {.notes}
+Make them do it for their own project, out loud, in the room. It takes ninety
+seconds and it changes how they think about the rest of the course.
+
+The first row is the one that matters today: for a class project, the dev board is
+not the lazy choice, it is the *correct* choice, and choosing a custom board would be
+a mistake. Say that plainly, because students often believe that doing it the hard
+way is what is being asked of them.
+
+The third row is the interesting one, and it is where the Forgix board's "transfers
+into the final product" line comes back: a module plus your own carrier board is
+how most real hardware products are actually built.
+
+The last row is where the vendor's advertising bet finally pays off. At thirty
+thousand units the vendor has won — you are buying their chip — and you have won,
+because the chip is a small fraction of the board you are now making yourself.
+:::
+
+## The Number Nobody Budgets {.smaller}
+
+NRE is not mostly money. It is mostly **time**, and the time is spent on things that
+do not appear in any datasheet:
+
+- power sequencing that is *almost* right and browns out under load
+- DDR routing that works on the bench and fails over temperature
+- EMC: the board that radiates, discovered in the compliance lab, six weeks before ship
+- the bring-up where nothing boots and you have no reference design to diff against
+
+::: {.notes}
+This is the slide that justifies the dev board emotionally as well as economically.
+
+Every item on that list is a thing that has already been solved for you on the board
+in your hand, and solved by someone who has shipped a hundred thousand units. You are
+not paying $40 for the components; you are paying $40 to skip four open-ended
+problems.
+
+The EMC line is the one to dwell on. Certification is not a formality — it is a
+pass/fail gate you cannot argue with, and a failed radiated-emissions test at six
+weeks to ship is the kind of thing that ends companies. A dev board has already
+passed it.
+
+Which raises the question the next part is about: **who, exactly, did you buy that
+from, and what did they promise you?**
+:::
+
+# Part IV — Two Kinds of Dev Board
+
+## Advertisement and Product
+
+<p class="fig"><img src="figs/fig-two-kinds.svg" width="1000" alt=""></p>
+
+::: {.notes}
+Everything up to now treated "dev board" as one category. It is not. There are two,
+and they are trying to do opposite things.
+
+The left column is a **marketing expense**. Somebody at the chip company has a budget
+line for "ecosystem enablement", and your board came out of it. Its price has nothing
+to do with its cost, and it is not meant to be profitable.
+
+The right column is a **product**. It has a margin, a roadmap, a support contract and
+a finance team that looks at component costs every quarter.
+
+Both are legitimate. But they fail in completely different ways, and you need to know
+which one you are holding before you design a product around it.
+:::
+
+## The Advertisement {.smaller}
+
+- priced to **move chips**, not to make money on boards
+- schematic published, because you are meant to copy it
+- the onboard debugger often costs more than the board
+- refreshed with each chip generation; the old one is **discontinued**
+- "for evaluation purposes" is in the terms, and sometimes on the silkscreen
+
+**Its job is to make you stop using it.**
+
+::: {.notes}
+The TI LaunchPad is the canonical example and it is worth naming: a board with an
+onboard debug probe, for a chip that costs a fraction of the board price. TI is not
+in the business of selling you a $13 board. TI is in the business of making sure that
+when you graduate and specify a part, you specify theirs.
+
+The "for evaluation purposes only" clause is real and it matters. Many eval boards
+carry terms that say, in effect, do not ship this in a product. Whether anyone
+enforces it is beside the point; it tells you what the vendor thinks the board is.
+
+The last line is the one to land: **the advertisement succeeds by making itself
+unnecessary.** The vendor's ideal outcome is that you use it for three months and
+then design it into a custom board, or at minimum buy the chip.
+
+So what happens when that does not happen?
+:::
+
+## The Product {.smaller}
+
+- priced to make **money on every board**
+- a published maximum price, enforced through approved resellers
+- a **ten-year** manufacturing commitment, with a published end-of-life date
+- a support contract, and somebody to email
+- a Compute Module line, for people who want the silicon without the board
+
+**Its job is to keep being available.**
+
+::: {.notes}
+Raspberry Pi is the example, and each of these is checkable rather than rhetorical.
+
+They publish **maximum** prices and require approved resellers to honour them. That
+is a product-company behaviour — it is what you do when the price is a promise rather
+than a promotion.
+
+They commit to keeping products in production for **at least ten years** with
+published end-of-life dates, and the original Model B from 2012 was still in
+production in 2025. That commitment exists specifically for industrial and OEM
+customers who cannot redesign every three years.
+
+And the Compute Module line: an SO-DIMM-shaped module with the same silicon and no
+connectors. It exists because a lot of customers wanted the Pi without the Pi's form
+factor — that is, they wanted to ship it, but in their own box.
+
+That last point is the crack in the dam, and Part V is about what came through it.
+:::
+
+## The Diagnostic {.smaller}
+
+> When the silicon gets more expensive, what happens to the price?
+
+<div class="cols">
+<div class="col">
+
+**The advertisement**
+
+absorbs it. The price does not move, because the price was never a cost.
+
+</div>
+<div class="col">
+
+**The product**
+
+passes it through. The price moves, because the price is cost plus margin.
+
+</div>
+</div>
+
+You do not have to guess which one you are holding. **2026 is running the experiment
+for you.**
+
+::: {.notes}
+This is the single most useful thing in the lecture, so make sure it lands.
+
+There is a natural experiment happening right now. Memory prices went up roughly
+sevenfold in a year. That is a shock to the bill of materials of every board with
+DRAM on it.
+
+Watch what each kind of vendor did.
+
+A marketing board cannot raise its price, because its price was never connected to
+its cost — it is connected to a budget line. It absorbs the shock, or it quietly goes
+out of stock forever.
+
+A product *has* to raise its price, because the alternative is losing money on every
+unit. And it will tell you so, in a blog post, with a table.
+
+So: **look up the current price of the board you are designing around, and compare it
+to the launch price.** If it has not moved in two years, you are holding an
+advertisement. If it has tracked memory, you are holding a product.
+
+Then say clearly: neither is a trap. But you must know which one you have, because
+you are about to make a promise to a customer based on it.
+:::
+
+# Part V — What a Price Is
+
+## The Pi Held $35 for Nine Years {.smaller}
+
+2012: one board, **$35**. 2013, 2014, 2015, 2016, 2017, 2018, 2019: still $35.
+
+Then in October 2021, Raspberry Pi published a post titled **"Supply chain,
+shortages, and our first-ever price increase."** The 2 GB Pi 4 went from $35 to $45.
+
+That was the tell. A board priced as marketing does not have a *first-ever* price
+increase. A board priced as a product does.
+
+::: {.notes}
+Nine years of a fixed price is a strange thing, and it is worth asking why it was
+possible.
+
+Three reasons, and all three are about to change: DRAM was getting cheaper every
+year; the volume was enormous, so the fixed costs were amortised to nothing; and the
+organisation had a mission that was not exclusively profit.
+
+The 2021 post is the moment the product identity became visible. "Our first-ever
+price increase" is a sentence a company writes when it has been absorbing costs for
+a decade and finally cannot.
+
+They also said, during the shortage, that they were **prioritising business and
+industrial customers** over hobbyists. That is a product company allocating scarce
+supply to its most valuable customers. Hold that thought — it is the same fact that
+explains the next two slides.
+:::
+
+## Then It Didn't
+
+<p class="fig"><img src="figs/fig-pi-prices.svg" width="1000" alt=""></p>
+
+::: {.notes}
+Four rounds, roughly six months apart: October 2025, February 2026, April 2026,
+October 2026. The chart shows launch price against today's price at an approved
+reseller.
+
+The numbers: the 8 GB Pi 5 launched at $80 and is **$200** today. The 16 GB launched
+at $120 and is **$385**. The 4 GB went $60 to $130. The 1 GB is still $35, untouched.
+
+**This is the answer to the question in the title.** When people say "Pis cost $200
+now", they mean this row. And the $35 Pi still exists — that is the other half of the
+story, and it is the half that tells you the cause.
+
+Note the last line of the figure and let it sit: same family, same vendor, same
+month. One board did not move at all and another tripled. The variable is DRAM.
+
+All prices dated {{< meta price-date >}}, Adafruit. Launch prices from the original
+announcements.
+:::
+
+## Why: The Price of a Board Is the Price of Its Memory {.smaller}
+
+Raspberry Pi's own explanation, April 2026 — the LPDDR4 on the Pi 4 and 5 went up
+**sevenfold in one year.**
+
+And in the same post, the control group:
+
+> "We don't anticipate any price rises for our classic products, including Raspberry
+> Pi Zero, Zero W and Zero 2 W... **These products use older LPDDR2 DRAM, of which we
+> currently hold substantial inventory.**"
+
+The Pico is still **$4**. It has no DRAM at all.
+
+::: {.notes}
+This is the cleanest experiment in the deck and it is sitting inside a vendor
+announcement.
+
+Raspberry Pi told us, in one post, which products went up and which did not, and gave
+the reason: LPDDR4 is bought at market and LPDDR2 was already in the warehouse.
+
+- Pi 5, 8 GB, LPDDR4: $80 → $200
+- Pi Zero 2 W, LPDDR2 from inventory: no change
+- Pico, 264 KB SRAM on-die, no DRAM: **still $4.00**
+
+Same company, same month, same distribution. The only variable that moved is DRAM.
+
+**So the sentence to write down is: the price of a board is largely the price of its
+memory.** That is why a "cheap Linux board" and a "cheap microcontroller board" are
+not the same kind of object, and why the whole low end of the SBC market got more
+expensive at once in 2025–26 while the MCU market did not move.
+
+This also explains the industrial number: over 70% of Raspberry Pi's computers are
+bought by industrial customers (CNN, at the June 2024 IPO). They are not selling
+hobby boards that happen to be industrial-grade. They are selling an industrial
+component that hobbyists also buy — which is exactly why the price tracks the BOM
+instead of a marketing budget.
+:::
+
+## Two Boards, Two Kinds of Claim {.smaller}
+
+| | paid | {{< meta price-date >}} | multiple |
+|---|---|---|---|
+| Pi 5, 8 GB | $80 *(launch, Oct 2023)* | **$200** | 2.5× |
+| VisionFive 2 Lite, 4 GB | $19.90 *(campaign, Aug 2025)* | **$107.99** | 5.4× |
+
+Both memory-bound. Both went up. They mean completely different things.
+
+::: {.notes}
+Here is the VisionFive story properly, because it is the best example in the room —
+you have five of them.
+
+The campaign ran for thirty days in August 2025 and raised **HK$200,765 from 436
+backers** against a HK$78,500 goal. That is about twenty-six thousand US dollars.
+CE and FCC testing was still listed as "targeted by September".
+
+**Four hundred and thirty-six backers is not a product launch. It is a sample run.**
+You cannot amortise tooling, assembly, certification and support across 436 units.
+So $19.90 was never a cost. It was a bid for attention, and it worked — it got the
+board into rooms like this one.
+
+And the detail that makes it perfect: **StarFive shipped 4 GB boards to people who
+ordered 2 GB.** So the board on your desk, which you paid $19.90 for, is the 4 GB
+board that sells for $107.99 on Amazon today. That is a like-for-like comparison and
+it is a 5.4× move.
+
+The teaching point is not that anyone was dishonest. It is that **a campaign tier is
+not a unit cost**, and if you had designed a product around $19.90 you would now be
+redesigning.
+
+Ask the room: what would you have budgeted, in August 2025, for a hundred of these?
+:::
+
+# Part VI — Where the Ladder Breaks
+
+## Four Axes the Ladder Doesn't Measure {.smaller}
+
+The ladder assumes every board is trading in the same currencies: memory, interfaces,
+package size, price. Four kinds of device do not.
+
+| the burden moves to | the question changes from | to |
+|---|---|---|
+| **memory physics** | how much RAM? | what does it cost to persist a byte? |
+| **the fabric** | what does the firmware do? | what does the *hardware* do? |
+| **the operator set** | how fast is the CPU? | what can the accelerator compute? |
+| **qualification** | how fast is it? | what failure rate is acceptable? |
+
+::: {.notes}
+Everything so far assumed a single axis: more money, more board. That model is
+genuinely useful and it covers most of the market. Now break it, deliberately.
+
+The pattern in all four rows is the same: **the axis you were using to compare stops
+being the axis that matters.** A student who only knows the ladder will compare an
+FRAM part to a flash part on memory size and conclude the FRAM part is worse. It is
+not worse. It is answering a different question.
+
+Do not present these as exotica. Present them as the four ways the standard model
+fails, each with a real part you can buy, so that when they meet one in a project
+they recognise the shape.
+:::
+
+## Burden in the Memory Physics: FRAM {.smaller}
+
+On the MSP430FR2355, "RAM" and "flash" are **the same array**.
+
+| | flash MCU | FRAM |
+|---|---|---|
+| write one word | tens of µs to ms, erase first | **one clock cycle** (TI SLASEC4D) |
+| endurance | ~10⁴–10⁵ cycles | **10¹⁵ cycles** |
+| write energy | charge pump, high | a fraction |
+| retention across power loss | yes, if the write finished | yes, and the write cannot be interrupted |
+
+::: {.notes}
+This is the cleanest of the four, and you have the board.
+
+The datasheet's own words: **unified memory of program, constants, and storage**, and
+the write time is listed as 1/f_SYSTEM — that is, a single clock cycle. At 24 MHz
+that is about 42 nanoseconds. A flash MCU takes tens of microseconds to milliseconds
+to program a word, because it has to erase a page first.
+
+Ten to the fifteenth write cycles. That is a thousand trillion. EEPROM stops being a
+thing you need.
+
+**The architectural consequence, which is the actual point**: there is no separate
+flash bank, no RAM copy of initialised data, no "write to RAM then flush to flash"
+dance, and no window where a power loss leaves you half-written. The memory hierarchy
+collapses. On a part that spends most of its life asleep, that is not a convenience,
+it is the design.
+
+So the question changes. It is no longer "how much RAM does it have?" It is **"what
+does it cost, in time and energy, to persist a byte across a power cycle?"** On FRAM
+the answer is "almost nothing", and on flash the answer is "a slow, expensive
+operation that might not finish".
+
+The student who compares these two parts on megabytes will pick wrong.
+:::
+
+## Burden in the Fabric: Forgix {.smaller}
+
+RP2354 plus an Efinix Trion T8 with **7,384 logic elements**, on a $50 board.
+
+The FPGA's pins are not muxed in the MCU sense. Their function is **defined by a
+bitstream** — so the question is not "which peripheral do I assign to this pin" but
+"what peripheral do I *build*?"
+
+<div class="cols">
+<div class="col">
+
+**You pay in**
+
+- Verilog
+- place-and-route time
+- a second toolchain
+- a debugging model with no `printf`
+
+</div>
+<div class="col">
+
+**You get**
+
+- a custom protocol, in hardware
+- timing that does not care about the OS
+- N parallel copies of anything
+- a pin that is whatever you said it is
+
+</div>
+</div>
+
+::: {.notes}
+This one is important for computer science students specifically, because it is the
+only entry that lets them **move the algorithm into the hardware**.
+
+An MCU pin has a menu of functions. An FPGA pin has no menu — it has whatever your
+bitstream says, and the cost is that you now write Verilog and run place-and-route
+and debug a design where you cannot put a print statement.
+
+That is a real cost and students consistently underestimate it. A first FPGA project
+takes a week before the first LED blinks, and most of that week is toolchain.
+
+The board itself is a good teaching artifact because it makes the boundary a design
+choice rather than a fixed fact: the same header pins can go to the MCU or straight
+to the fabric, and the two chips talk over SPI. The RP2354 can even configure the
+FPGA, so it is one USB-C cable for both.
+
+Specs, if asked: Efinix Trion T8F49, 7,384 logic elements, QSPI PSRAM, RP2354 with
+dual Cortex-M33 (or RISC-V), $50, Teensy footprint, schematics and KiCad published.
+Source: Efinix blog, 27 August 2026.
+
+Make the connection to the ladder: **this is the ASIC rung, available in small
+quantities.** You are doing chip design, just at 7,384 gates instead of a billion.
+:::
+
+## Burden in the Operator Set: The Accelerator {.smaller}
+
+The Hailo-8 does **26 TOPS at 2.5 W** over PCIe, with all its memory on-die. It has
+no DRAM to be short of.
+
+But you cannot program it. You hand it a model and it runs the operations it
+supports.
+
+> You have met this device. It is the TPU on your course board.
+
+::: {.notes}
+Callback to the neural processor lecture — use the same language they already have.
+
+An accelerator does not have an instruction set. It has an **operation list**. You
+cannot write a loop for it; you give it a graph and it executes the parts it knows
+how to execute, at extraordinary efficiency, and refuses the parts it does not.
+
+The SG2000's 0.5 TOPS INT8 engine is the same species as the Hailo-8's 26 TOPS. One
+is on your board and one is an M.2 card, and the difference is 52× of throughput, but
+the *shape* of the constraint is identical: the CPU becomes a scheduler and a data
+mover, and the question "how fast is the CPU" stops being interesting.
+
+That is why the question changes from **"how fast is it?"** to **"what operator set
+does it support?"** A model with an unusual operator may run beautifully on a GPU and
+not at all on an accelerator, regardless of TOPS.
+
+One nice detail for this year: Hailo's own marketing now leads with "no external DRAM
+required" and talks about the DRAM shortage. Even the accelerator vendors are
+marketing against memory prices. Specs: 26 TOPS, 2.5 W typical, M.2 / PCIe, memory
+on-die (hailo.ai).
+:::
+
+## Burden in the Qualification: Rad-Hard {.smaller}
+
+A rad-hard part is not a faster or slower part. It is a part whose **price is
+dominated by testing, not by silicon**.
+
+- the smallest "true" rad-hard process is **110–150 nm**; commercial silicon is **2–3 nm**
+- so in space, you run **years behind** on process technology
+- the reason is low volume plus years of qualification testing
+- and the engineering question becomes: **what failure rate is acceptable for this
+  mission?**
+
+::: {.notes}
+This is the clearest example of a device whose price has almost nothing to do with
+what is on the die.
+
+Two facts make it concrete. The smallest genuinely rad-hard *process* was 150 nm in
+2016 and 110 nm by 2019 — nodes commercial fabs had abandoned years earlier — while
+commercial silicon is at 2–3 nm.
+So a rad-hard part is not merely more expensive, it is *older*, by design, because
+nobody is going to qualify a new process for a market this small.
+
+And the reason is not silicon cost. It is qualification: total ionising dose testing,
+single-event testing, years of it, for a customer base of a few hundred satellites a
+year.
+
+**The interesting part for students is the reframing.** Everywhere else in this
+lecture the question was "how fast, how much memory, how much does it cost". Here the
+question is "what failure rate is acceptable for this mission duration and orbit",
+and the price is a function of the answer. There is a whole commercial tier —
+"radiation tolerant by design" — that exists purely to sell you a *quantified* risk
+budget instead of a guarantee.
+
+Caveat: I could not source the commonly quoted "75% cheaper than rad-hard" figure, so
+it is not on the slide. The 110–150 nm versus 2–3 nm comparison is verifiable and makes
+the point better anyway.
+:::
+
+## One Question {.smaller}
+
+> Which of these burdens is your project actually equipped to carry?
+
+A team with strong Verilog and no RF test equipment should not take the rad-tolerant
+path. A team that needs a $20 bill of materials and cannot guarantee a six-month
+production run should not design around a crowdfunding tier.
+
+**The chips are not better or worse. They are different allocations of difficulty.**
+
+::: {.notes}
+This is the synthesis of both halves of the lecture, so say it as one sentence.
+
+The ladder allocates difficulty in the *usual* way: you pay money, the vendor takes
+the difficulty. That is the right allocation for most projects, which is why Part II
+and Part III exist.
+
+The four devices in Part VI allocate difficulty in *unusual* ways — into memory
+physics, into a bitstream, into an operator set, into a qualification budget. Each
+one is a bargain that is excellent for some teams and catastrophic for others.
+
+And the selection problem is not "which is best". It is **matching the allocation to
+what your team can actually carry.** That is the answer to the question we started
+with, and it took an hour to make it precise enough to be useful.
+
+If they remember one slide, it should be this one.
+:::
+
+# Part VII — Picking
+
+## The Procedure
+
+<p class="fig"><img src="figs/fig-decision.svg" width="1000" alt=""></p>
+
+::: {.notes}
+Four questions, in this order, and the order matters because each one eliminates
+candidates cheaply.
+
+**One: what must the software do?** This is the memory and MMU question and it
+eliminates most of the catalogue in under a minute. If the answer is "run Python",
+you are done and you are in the Linux tier.
+
+**Two: what must happen at what speed?** This is the interface and real-time
+question. If there is a microsecond deadline anywhere, you have just excluded Linux
+unless you have a second core or a second chip.
+
+**Three: how many will ever exist?** This picks the rung, and it is the one students
+never ask. One, thirty, three hundred, thirty thousand.
+
+**Four: who eats it if this fails?** If you are shipping to a customer, you need a
+product with a lifetime commitment. If it is a lab demo, you need whatever works on
+Friday.
+
+Then the fifth, which is not on the flow chart because it is not an engineering
+question.
+:::
+
+## The Question Nobody Asks {.smaller}
+
+Every part in this lecture is a bargain: *this difficulty, for that capability.*
+
+The only question that matters is whether the difficulty lands somewhere your team
+can carry it.
+
+- strong Verilog, no RF lab → FPGA, not radio
+- strong Linux, no hardware bring-up → Pi, not chip-down
+- strong analog, no toolchain → an eval board with a known-good SDK
+- three weeks and four people → whatever has the best tutorial
+
+::: {.notes}
+This is the part where you are honest with them about how hardware actually gets
+chosen, which is rarely by benchmark.
+
+Every one of those lines is a real team. The last one is the most common, and it is
+not shameful — a working product on a dev board beats an elegant custom board that
+does not ship.
+
+Say the thing that is not on the slide: **most hardware decisions are made by a
+person who is tired, under a deadline, choosing the thing they already know how to
+debug.** That is not a failure of engineering rigour, it is how risk gets managed by
+people who have been burned before.
+
+The dev board is, very often, the correct answer. That is why the Pi costs $200.
+:::
+
+## Close {.smaller}
+
+Every board is a bet about where the difficulty should live.
+
+The vendor is betting you will design your own board later. Sometimes you will.
+Sometimes the board is good enough that you ship it instead — and then the
+advertisement becomes the product, the price becomes a real price, and it moves when
+memory does.
+
+**Pick the difficulty you can carry. Then check what your board costs today.**
+
+::: {.notes}
+Close on the loop: the thesis from the beginning, now earned.
+
+The Pi is the proof of the last claim. A board that was built to advertise a chip
+became the product, and once it was the product its price had to track its costs —
+which is why the same family spans $35 to $385 today and why the number people quote
+is $200.
+
+End with the practical instruction, because it is the thing that will actually be
+true next month: **look up today's price before you design around it.** Every price
+in this deck is dated {{< meta price-date >}}. Yours will be stale by the time you
+need it, and the interesting question is not the number — it is which way it moved,
+because that tells you what kind of board you are holding.
+
+Then hand back to the lab.
+:::
+
+## Sources {.smaller}
+
+Prices read **{{< meta price-date >}}**. Every figure in this deck is a data point with
+a timestamp, not a property of the board.
+
+| what | where |
+|---|---|
+| Pi 5 — $200 / $385 / $130 | Adafruit product page |
+| Pi 4, 1 GB — $35 | Raspberry Pi, October 2026 |
+| The four increase rounds; LPDDR4 up 7×; LPDDR2 stock | Raspberry Pi news, Oct 2025 – Oct 2026 |
+| Pi launch prices — $80 / $120 / $60 | launch announcements, October 2023 |
+| More than 70% of sales are industrial | CNN Business, 11 June 2024 |
+| Duo S — from $9.90, 512 MB, 39 GPIO | milkv.io/duo-s |
+| VisionFive 2 Lite — 436 backers, HK$200,765; $107.99 today | Kickstarter (archived), Amazon |
+| Forgix — Trion T8F49, 7,384 LE, $50 | Efinix blog, 27 August 2026 |
+| Hailo-8 — 26 TOPS, 2.5 W, memory on-die | hailo.ai |
+| FRAM — 10¹⁵ cycles, 1-cycle write, unified map | TI MSP430FR2355, SLASEC4D |
+| Rad-hard — 110–150 nm against 2–3 nm | Wikipedia, Radiation hardening |
+
+::: {.notes}
+Full provenance. When you update a price, update this block in the same pass.
+
+| claim | source |
+|---|---|
+| Pi 5 8 GB $200, 16 GB $385, 4 GB $130 | Adafruit product page |
+| Pi 4 1 GB $35 | Raspberry Pi, October 2026 post |
+| Pi launch prices $80 / $120 / $60 | launch announcements, October 2023 |
+| LPDDR4 up 7× in a year | Raspberry Pi, "A new 3GB Raspberry Pi 4…", April 2026 |
+| Zero / Zero 2 W unchanged, LPDDR2 stock | same post, April 2026 |
+| four increase rounds | Raspberry Pi news: Oct 2025, Feb 2026, Apr 2026, Oct 2026 |
+| >70% industrial | CNN Business, 11 June 2024 |
+| Pico $4, Pico 2 $5, Zero 2 W $15 | launch announcements; Pico $4 at Adafruit |
+| Duo S from $9.90, 512 MB, 39 GPIO | milkv.io/duo-s |
+| CH32V003 ~$0.10, 2 KB SRAM / 16 KB flash | CNX Software |
+| Forgix: Trion T8F49, 7,384 LE, $50 | Efinix blog, 27 August 2026 |
+| Hailo-8: 26 TOPS, 2.5 W, on-die memory | hailo.ai product page |
+| FRAM: 10¹⁵ cycles, write = 1/f_SYSTEM, unified map | TI MSP430FR2355 datasheet, SLASEC4D |
+| rad-hard 110–150 nm vs 2–3 nm commercial | Wikipedia, Radiation hardening |
+| VF2 Lite: 436 backers, HK$200,765, 30 days | Kickstarter project page (archived 2026-05-01) |
+| VF2 Lite 4 GB $107.99 | Amazon listing |
+
+**Checked and rejected — do not reintroduce without a source:**
+
+- "CH570/CH572, ~$0.10, BLE 5.0 and USB 2.0" — conflates the CH32V003 with a
+  different part. A ten-cent part has no USB peripheral; the CH32V003 does USB in
+  software.
+- "RP2040 dev boards from ~$6" — the Pico is $4.
+- "rad-tolerant parts are 75% cheaper than rad-hard" — no source found. The
+  110–150 nm versus 2–3 nm comparison is verifiable and makes the point better.
+- "Mythic, 100× perf/W at 0.7 W" — unverifiable, and redundant with Hailo-8.
+- "GAP9, 50 GOPS at 50 mW" — unverifiable, and redundant with Hailo-8.
+- "SG2000 has 128 GPIO" — not in the TRM. The TRM documents four GPIO banks; the
+  Duo S board exposes 39 pins.
+
+The NRE figures ($3k / $40k / $2M) are orders of magnitude, not quotes, and the money
+chart says so on its face.
+
+Do not show this slide live unless somebody asks. It exists so that next month, when
+every price here is wrong, there is one place to fix.
+:::

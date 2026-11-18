@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1000" height="480" fill="#ffffff"/>
+<rect x="40.0" y="46.0" width="440.0" height="366.0" rx="8" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2.5" opacity="1.0"/>
+<text x="260.0" y="82.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#1a4f8b" font-weight="700">THE ADVERTISEMENT</text>
+<text x="60.0" y="124.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">its job</text>
+<text x="190.0" y="124.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">get you to design</text>
+<text x="190.0" y="144.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">a custom board</text>
+<line x1="60.0" y1="154.0" x2="460.0" y2="154.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="60.0" y="174.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">price is</text>
+<text x="190.0" y="174.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">a marketing budget</text>
+<line x1="60.0" y1="204.0" x2="460.0" y2="204.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="60.0" y="224.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">schematic</text>
+<text x="190.0" y="224.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">published — it is</text>
+<text x="190.0" y="244.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">the instruction manual</text>
+<line x1="60.0" y1="254.0" x2="460.0" y2="254.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="60.0" y="274.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">lifetime</text>
+<text x="190.0" y="274.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">until the next chip</text>
+<line x1="60.0" y1="304.0" x2="460.0" y2="304.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="60.0" y="324.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">BOM goes up</text>
+<text x="190.0" y="324.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">price stays put</text>
+<line x1="60.0" y1="354.0" x2="460.0" y2="354.0" stroke="#1a4f8b" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="60.0" y="374.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">you are</text>
+<text x="190.0" y="374.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">the design win</text>
+<rect x="520.0" y="46.0" width="440.0" height="366.0" rx="8" fill="#f6dde7" stroke="#c2410c" stroke-width="2.5" opacity="1.0"/>
+<text x="740.0" y="82.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#c2410c" font-weight="700">THE PRODUCT</text>
+<text x="540.0" y="124.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">its job</text>
+<text x="670.0" y="124.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">make money on</text>
+<text x="670.0" y="144.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">every board</text>
+<line x1="540.0" y1="154.0" x2="940.0" y2="154.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="540.0" y="174.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">price is</text>
+<text x="670.0" y="174.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">cost + margin</text>
+<line x1="540.0" y1="204.0" x2="940.0" y2="204.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="540.0" y="224.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">schematic</text>
+<text x="670.0" y="224.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">published, but you</text>
+<text x="670.0" y="244.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">are not the target</text>
+<line x1="540.0" y1="254.0" x2="940.0" y2="254.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="540.0" y="274.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">lifetime</text>
+<text x="670.0" y="274.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">10 years, with a</text>
+<text x="670.0" y="294.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">published end date</text>
+<line x1="540.0" y1="304.0" x2="940.0" y2="304.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="540.0" y="324.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">BOM goes up</text>
+<text x="670.0" y="324.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">so does the price</text>
+<line x1="540.0" y1="354.0" x2="940.0" y2="354.0" stroke="#c2410c" stroke-width="0.7" stroke-linecap="round" opacity="0.22"/>
+<text x="540.0" y="374.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280">you are</text>
+<text x="670.0" y="374.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f">the customer</text>
+<text x="40.0" y="446.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#c2410c" font-weight="700">One test separates them: when the silicon gets more expensive, what happens to the price?</text>
+<text x="40.0" y="472.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f">The advertisement absorbs it. The product passes it through.</text>
+</svg>

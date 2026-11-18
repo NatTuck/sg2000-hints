@@ -1596,7 +1596,7 @@ Do not answer them. Let the room do it.
 
 **Companion**
 
-- [Reference Notes](refs.md) · `../gpu-slides/` · `../memory-slides/` ·
+- `../gpu-slides/` · `../memory-slides/` ·
   `../power-slides/` · `../hints/tpu.md`
 
 ::: {.notes}

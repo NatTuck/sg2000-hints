@@ -1101,9 +1101,9 @@ The last one is the 8051 discussion prompt, and the most transferable: vendor
 silicon is full of capabilities no one ever wires up.
 :::
 
-## Refs
+## Where to Go Next
 
-See [Reference Notes](refs.md) for the condensed version, and:
+See also:
 
 - `boot-slides/` — privilege modes, memory map, SDHCI DMA.
 - `i2c-slides/` — the clock-gating surprise, in full.

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="530" viewBox="0 0 1000 530">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1000" height="530" fill="#ffffff"/>
+<text x="260.0" y="40.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">logger  (priority 1)</text>
+<text x="730.0" y="40.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">control  (priority 3)</text>
+<line x1="34.0" y1="76.0" x2="34.0" y2="470.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" marker-end="url(#arw_6b7280)" opacity="1.0"/>
+<text x="34.0" y="62.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" font-style="italic">time</text>
+<rect x="90.0" y="70.0" width="340.0" height="46.0" rx="8" fill="#f6dde7" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="108.0" y="101.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f">load  count</text>
+<rect x="90.0" y="138.0" width="340.0" height="46.0" rx="8" fill="#f6dde7" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="108.0" y="169.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f">add   1</text>
+<rect x="90.0" y="206.0" width="340.0" height="46.0" rx="8" fill="#f6dde7" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="108.0" y="237.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f">store count</text>
+<text x="412.0" y="237.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#1a4f8b" font-weight="700">count = 42</text>
+<rect x="560.0" y="300.0" width="340.0" height="46.0" rx="8" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="578.0" y="331.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f">load  count</text>
+<text x="882.0" y="331.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#1a4f8b" font-weight="700">count = 42</text>
+<rect x="560.0" y="368.0" width="340.0" height="46.0" rx="8" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="578.0" y="399.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f">add   1</text>
+<text x="882.0" y="399.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#1a4f8b" font-weight="700">43</text>
+<rect x="560.0" y="436.0" width="340.0" height="46.0" rx="8" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="2" opacity="1.0"/>
+<text x="578.0" y="467.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#12365f">store count</text>
+<text x="882.0" y="467.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#1a4f8b" font-weight="700">count = 43</text>
+<rect x="78.0" y="58.0" width="364.0" height="206.0" rx="12" fill="none" stroke="#15803d" stroke-width="2.5" stroke-dasharray="7 5" opacity="1.0"/>
+<text x="260.0" y="292.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#15803d" font-weight="700">atomic</text>
+<text x="90.0" y="512.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" fill="#15803d" font-weight="700">nothing can interleave.  count = 43.</text>
+</svg>

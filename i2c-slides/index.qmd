@@ -1054,5 +1054,5 @@ surprise, and the layered driver argument.
 ::: {.notes}
 End with judgment: the protocol is small; the interesting decisions are where to
 put the abstraction boundary and what the platform does for you. Point at
-refs.md and the `examples/` tree for the full code.
+the `examples/` tree for the full code.
 :::

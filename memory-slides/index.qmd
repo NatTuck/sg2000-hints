@@ -1508,8 +1508,7 @@ Do not answer them. Let the room do it.
   comparison.
 
 ::: {.notes}
-Point them at `refs.md` for the condensed version with the full numbers and the
-per-claim sources.
+The per-claim sources are in these notes, under each number.
 
 Be explicit that the C906 numbers come from the vendor manual and the derived numbers
 (the bit arithmetic, the AMAT examples) are ours — so they know which ones to trust and

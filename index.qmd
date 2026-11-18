@@ -29,40 +29,34 @@ CS 4250 — Computer Architecture.
 ## Boot Slides
 
 - [SG2000 Boot Sequence](boot-slides/index.qmd) — from cold silicon to user space.
-- [Boot Sequence — Reference Notes](boot-slides/refs.md) — a condensed version.
 
 ## Why an OS? (FreeRTOS)
 
 - [Why an OS? From Blink to FreeRTOS on the SG2000 Little Core](freertos-slides/index.qmd) —
   motivating OS services on a real-time secondary core: six coordination
   problems and the services that answer them.
-- [Why an OS? — Reference Notes](freertos-slides/refs.md) — a condensed version.
 
 ## Oz64 Port
 
 - [Porting the SG2000 Debian Image to the Oz64](oz64-image-slides/index.qmd) —
   device tree changes and getting the AIC8800DC WiFi working.
-- [Oz64 Port — Reference Notes](oz64-image-slides/refs.md) — a condensed version.
 
 ## I²C
 
 - [I²C: Two Wires, Many Chips](i2c-slides/index.qmd) —
   from a serial protocol to driving an SSD1306 OLED on the SG2000/Oz64.
-- [I²C — Reference Notes](i2c-slides/refs.md) — a condensed version.
 
 ## Beyond the CPU
 
 - [Beyond the CPU: Clocks, Power, DMA, and the Engines](power-slides/index.qmd) —
   the machine around the CPU: the clock tree, the always-on power island, the
   DMA engine, carveouts/ION, and a quick tour of the accelerators.
-- [Beyond the CPU — Reference Notes](power-slides/refs.md) — a condensed version.
 
 ## Memory Hierarchy
 
 - [Caches and the Memory Hierarchy](memory-slides/index.qmd) —
   the stock cache story from transistors to associativity, then four real cores
   compared: both C906s, the Cortex-A53, and a Ryzen 7 9850X3D.
-- [Caches and the Memory Hierarchy — Reference Notes](memory-slides/refs.md) — a condensed version.
 
 ## Pipelining
 
@@ -75,7 +69,6 @@ CS 4250 — Computer Architecture.
 - [GPUs and the Throughput Machine](gpu-slides/index.qmd) —
   latency versus throughput, SIMT, the inverted memory hierarchy, and why a GPU
   is a card: PCI, PCIe, BARs, and what the sg2000 would have to change.
-- [GPUs — Reference Notes](gpu-slides/refs.md) — a condensed version.
 
 ## The Neural Processor
 
@@ -83,4 +76,8 @@ CS 4250 — Computer Architecture.
   the sg2000's 0.5 TOPS INT8 engine: an operation list instead of an instruction
   set, a device that was present and unusable, one matmul measured on both
   machines, and a text-to-speech pipeline split across two processors.
-- [The Neural Processor — Reference Notes](npu-slides/refs.md) — a condensed version.
+
+## Picking a Board
+
+- [Picking a Board](picking-a-board/index.qmd) — from a dime to a datacenter: what a
+  price buys, why a dev board is advertising, and why the Pi costs $200.

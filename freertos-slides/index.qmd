@@ -1054,5 +1054,5 @@ they are the natural response to concurrency and timing anywhere.
 ::: {.notes}
 Close with the judgment theme. The best answer to "do I need an OS?" is a
 question back: how many concurrent, timing-constrained, sharing activities do
-you have? Reference refs.md for sources and next reading.
+you have?
 :::

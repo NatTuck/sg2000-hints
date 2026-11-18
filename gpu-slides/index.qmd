@@ -2777,7 +2777,7 @@ Do not answer them. Let the room do it.
 
 **Companion**
 
-- [Reference Notes](refs.md) · `../memory-slides/` · `../pipelining-slides/` ·
+- `../memory-slides/` · `../pipelining-slides/` ·
   `../power-slides/` · `../boot-slides/`
 
 ::: {.notes}

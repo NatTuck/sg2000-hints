@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="430" viewBox="0 0 1100 430">
+<defs><marker id="arw_1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4f8b"/></marker><marker id="arw_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="arw_7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7ea2c8"/></marker><marker id="arw_6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arw_12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#12365f"/></marker><marker id="arw_b91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="arw_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1100" height="430" fill="#ffffff"/>
+<line x1="150.0" y1="392.0" x2="1060.0" y2="392.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" marker-end="url(#arw_6b7280)" opacity="1.0"/>
+<line x1="150.0" y1="388.0" x2="150.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="150.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">0</text>
+<line x1="220.0" y1="388.0" x2="220.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="220.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">1</text>
+<line x1="290.0" y1="388.0" x2="290.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="290.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">2</text>
+<line x1="360.0" y1="388.0" x2="360.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="360.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">3</text>
+<line x1="430.0" y1="388.0" x2="430.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="430.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">4</text>
+<line x1="500.0" y1="388.0" x2="500.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="500.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">5</text>
+<line x1="570.0" y1="388.0" x2="570.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="570.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">6</text>
+<line x1="640.0" y1="388.0" x2="640.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="640.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">7</text>
+<line x1="710.0" y1="388.0" x2="710.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="710.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">8</text>
+<line x1="780.0" y1="388.0" x2="780.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="780.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">9</text>
+<line x1="850.0" y1="388.0" x2="850.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="850.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">10</text>
+<line x1="920.0" y1="388.0" x2="920.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="920.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">11</text>
+<line x1="990.0" y1="388.0" x2="990.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="990.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">12</text>
+<line x1="1060.0" y1="388.0" x2="1060.0" y2="396.0" stroke="#6b7280" stroke-width="2" stroke-linecap="round" opacity="1.0"/>
+<text x="1060.0" y="416.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">13</text>
+<text x="1070.0" y="384.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" font-style="italic">ms</text>
+<line x1="150.0" y1="66.0" x2="150.0" y2="386.0" stroke="#c2410c" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 5" opacity="0.55"/>
+<line x1="850.0" y1="66.0" x2="850.0" y2="386.0" stroke="#c2410c" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="5 5" opacity="0.55"/>
+<text x="156.0" y="58.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#c2410c" font-weight="700">tick</text>
+<text x="856.0" y="58.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#c2410c" font-weight="700">tick</text>
+<text x="132.0" y="116.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">control</text>
+<text x="132.0" y="135.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6b7280">3</text>
+<rect x="150.0" y="90.0" width="910.0" height="38.0" rx="0" fill="#fbfcfd" stroke="#d7dee8" stroke-width="1" opacity="1.0"/>
+<rect x="150.0" y="90.0" width="70.0" height="38.0" rx="0" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="1.6" opacity="1.0"/>
+<rect x="850.0" y="90.0" width="70.0" height="38.0" rx="0" fill="#dbe6f3" stroke="#1a4f8b" stroke-width="1.6" opacity="1.0"/>
+<text x="132.0" y="186.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">worker</text>
+<text x="132.0" y="205.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6b7280">2</text>
+<rect x="150.0" y="160.0" width="910.0" height="38.0" rx="0" fill="#fbfcfd" stroke="#d7dee8" stroke-width="1" opacity="1.0"/>
+<rect x="220.0" y="160.0" width="420.0" height="38.0" rx="0" fill="#dcf0e2" stroke="#1a4f8b" stroke-width="1.6" opacity="1.0"/>
+<text x="132.0" y="256.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">logger</text>
+<text x="132.0" y="275.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6b7280">1</text>
+<rect x="150.0" y="230.0" width="910.0" height="38.0" rx="0" fill="#fbfcfd" stroke="#d7dee8" stroke-width="1" opacity="1.0"/>
+<rect x="640.0" y="230.0" width="210.0" height="38.0" rx="0" fill="#f6dde7" stroke="#1a4f8b" stroke-width="1.6" opacity="1.0"/>
+<rect x="920.0" y="230.0" width="70.0" height="38.0" rx="0" fill="#f6dde7" stroke="#1a4f8b" stroke-width="1.6" opacity="1.0"/>
+<text x="132.0" y="326.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#12365f" font-weight="700">idle</text>
+<text x="132.0" y="345.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6b7280">0</text>
+<rect x="150.0" y="300.0" width="910.0" height="38.0" rx="0" fill="#fbfcfd" stroke="#d7dee8" stroke-width="1" opacity="1.0"/>
+<rect x="990.0" y="300.0" width="70.0" height="38.0" rx="0" fill="#f1f3f6" stroke="#1a4f8b" stroke-width="1.6" opacity="1.0"/>
+<line x1="846.0" y1="168.0" x2="846.0" y2="268.0" stroke="#b91c1c" stroke-width="2.5" stroke-linecap="round" marker-end="url(#arw_b91c1c)" opacity="1.0"/>
+<text x="834.0" y="296.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#b91c1c" font-weight="700">control is ready, so it runs now</text>
+<text x="860.0" y="250.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#b91c1c" font-style="italic">cut here</text>
+</svg>
