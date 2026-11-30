@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="420" viewBox="0 0 940 420">
+<defs>
+<marker id="a1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1a4f8b"/></marker>
+<marker id="ac2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c2410c"/></marker>
+<marker id="ab91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b91c1c"/></marker>
+<marker id="a15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#15803d"/></marker>
+<marker id="a6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker>
+<marker id="a12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#12365f"/></marker>
+<marker id="a7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7ea2c8"/></marker>
+</defs>
+
+<text x="116.0" y="105.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280" font-weight="700">attacker</text>
+<text x="116.0" y="122.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#1a4f8b" font-style="italic">flush</text>
+<rect x="130.0" y="90.0" width="184.8" height="34.0" rx="4" fill="#e8eef7" stroke="#1a4f8b" stroke-width="1.6" opacity="1.00"/>
+<text x="222.4" y="112.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#12365f">clflush all 256 probe pages</text>
+<text x="116.0" y="175.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280" font-weight="700">victim</text>
+<text x="116.0" y="192.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#15803d" font-style="italic">train</text>
+<rect x="330.2" y="160.0" width="184.8" height="34.0" rx="4" fill="#e6f4ea" stroke="#15803d" stroke-width="1.6" opacity="1.00"/>
+<text x="422.6" y="182.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#12365f">30 × victim(0)</text>
+<rect x="530.4" y="160.0" width="123.2" height="34.0" rx="4" fill="#fbeee9" stroke="#c2410c" stroke-width="1.6" opacity="1.00"/>
+<text x="592.0" y="182.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#12365f">victim(16)</text>
+<text x="116.0" y="245.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280" font-weight="700">attacker</text>
+<text x="116.0" y="262.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#1a4f8b" font-style="italic">reload</text>
+<rect x="669.0" y="230.0" width="231.0" height="34.0" rx="4" fill="#e8eef7" stroke="#1a4f8b" stroke-width="1.6" opacity="1.00"/>
+<text x="784.5" y="252.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#12365f">time all 256 pages with rdtscp</text>
+<text x="116.0" y="322.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c" font-weight="700">the leak</text>
+<rect x="669.0" y="300.0" width="16.0" height="34.0" rx="3" fill="#c2410c" stroke="#c2410c" stroke-width="0.0" opacity="1.00"/>
+<text x="697.0" y="322.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c" font-weight="700">one page is fast.  that index is the byte.</text>
+<line x1="130.0" y1="58.0" x2="900.0" y2="58.0" stroke="#6b7280" stroke-width="1.4" stroke-linecap="round" opacity="0.50"/>
+<text x="900.0" y="50.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6b7280">time →</text>
+<text x="470.0" y="376.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f" font-weight="700">One measurement per candidate: ~60 cycles is a hit, ~250 is a miss.</text>
+<text x="470.0" y="400.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" font-style="italic">256 timings, one outlier.  That is the whole decoder.</text>
+</svg>

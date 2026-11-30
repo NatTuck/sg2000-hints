@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="430" viewBox="0 0 940 430">
+<defs>
+<marker id="a1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1a4f8b"/></marker>
+<marker id="ac2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c2410c"/></marker>
+<marker id="ab91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b91c1c"/></marker>
+<marker id="a15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#15803d"/></marker>
+<marker id="a6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker>
+<marker id="a12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#12365f"/></marker>
+<marker id="a7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7ea2c8"/></marker>
+</defs>
+
+<text x="470.0" y="40.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" fill="#1a4f8b" font-weight="700">Nine years of the same bug class</text>
+<rect x="48.0" y="308.0" width="79.6" height="48.0" rx="4" fill="#eef4fb" stroke="#7ea2c8" stroke-width="1.6" opacity="1.00"/>
+<text x="87.8" y="324.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">reported</text>
+<text x="87.8" y="348.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">in June</text>
+<text x="87.8" y="378.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">2017</text>
+<rect x="143.6" y="212.0" width="79.6" height="144.0" rx="4" fill="#fbeee9" stroke="#c2410c" stroke-width="1.6" opacity="1.00"/>
+<text x="183.3" y="228.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">Spectre</text>
+<text x="183.3" y="252.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">Meltdown</text>
+<text x="183.3" y="276.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">v4 / SSB</text>
+<text x="183.3" y="300.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">v3a</text>
+<text x="183.3" y="324.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">L1TF</text>
+<text x="183.3" y="348.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">NetSpectre</text>
+<text x="183.3" y="378.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">2018</text>
+<rect x="239.1" y="284.0" width="79.6" height="72.0" rx="4" fill="#eef4fb" stroke="#7ea2c8" stroke-width="1.6" opacity="1.00"/>
+<text x="278.9" y="300.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">MDS ×4</text>
+<text x="278.9" y="324.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">SWAPGS</text>
+<text x="278.9" y="348.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">TAA</text>
+<text x="278.9" y="378.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">2019</text>
+<rect x="334.7" y="284.0" width="79.6" height="72.0" rx="4" fill="#eef4fb" stroke="#7ea2c8" stroke-width="1.6" opacity="1.00"/>
+<text x="374.4" y="300.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">LVI</text>
+<text x="374.4" y="324.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">CrossTalk</text>
+<text x="374.4" y="348.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">CacheOut</text>
+<text x="374.4" y="378.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">2020</text>
+<rect x="430.2" y="332.0" width="79.6" height="24.0" rx="4" fill="#eef4fb" stroke="#7ea2c8" stroke-width="1.6" opacity="1.00"/>
+<text x="470.0" y="348.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">—</text>
+<text x="470.0" y="378.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">2021</text>
+<rect x="525.8" y="284.0" width="79.6" height="72.0" rx="4" fill="#eef4fb" stroke="#7ea2c8" stroke-width="1.6" opacity="1.00"/>
+<text x="565.6" y="300.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">BHI</text>
+<text x="565.6" y="324.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">Retbleed</text>
+<text x="565.6" y="348.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">EntryBleed</text>
+<text x="565.6" y="378.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">2022</text>
+<rect x="621.3" y="284.0" width="79.6" height="72.0" rx="4" fill="#eef4fb" stroke="#7ea2c8" stroke-width="1.6" opacity="1.00"/>
+<text x="661.1" y="300.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">Downfall</text>
+<text x="661.1" y="324.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">Inception</text>
+<text x="661.1" y="348.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">Zenbleed</text>
+<text x="661.1" y="378.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">2023</text>
+<rect x="716.9" y="308.0" width="79.6" height="48.0" rx="4" fill="#eef4fb" stroke="#7ea2c8" stroke-width="1.6" opacity="1.00"/>
+<text x="756.7" y="324.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">SLAM</text>
+<text x="756.7" y="348.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">Ghostwrite</text>
+<text x="756.7" y="378.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">2024</text>
+<rect x="812.4" y="308.0" width="79.6" height="48.0" rx="4" fill="#eef4fb" stroke="#7ea2c8" stroke-width="1.6" opacity="1.00"/>
+<text x="852.2" y="324.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">still</text>
+<text x="852.2" y="348.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#12365f">arriving</text>
+<text x="852.2" y="378.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">2025</text>
+<line x1="40.0" y1="356.0" x2="900.0" y2="356.0" stroke="#1a4f8b" stroke-width="2.0" stroke-linecap="round" opacity="1.00"/>
+<text x="470.0" y="408.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#6b7280" font-style="italic">Not a monotone climb — but never a year without a new one.</text>
+</svg>

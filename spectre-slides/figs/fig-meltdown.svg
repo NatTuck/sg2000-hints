@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="430" viewBox="0 0 940 430">
+<defs>
+<marker id="a1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1a4f8b"/></marker>
+<marker id="ac2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c2410c"/></marker>
+<marker id="ab91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b91c1c"/></marker>
+<marker id="a15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#15803d"/></marker>
+<marker id="a6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker>
+<marker id="a12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#12365f"/></marker>
+<marker id="a7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7ea2c8"/></marker>
+</defs>
+
+<text x="40.0" y="70.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#1a4f8b" font-weight="700">Intel: the check resolves after the load issues</text>
+<rect x="40.0" y="88.0" width="190.0" height="44.0" rx="4" fill="#e8eef7" stroke="#1a4f8b" stroke-width="1.6" opacity="1.00"/>
+<text x="135.0" y="115.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">load issues</text>
+<rect x="250.0" y="88.0" width="190.0" height="44.0" rx="4" fill="#e8eef7" stroke="#1a4f8b" stroke-width="1.6" opacity="1.00"/>
+<text x="345.0" y="115.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">permission check</text>
+<rect x="460.0" y="88.0" width="150.0" height="44.0" rx="4" fill="#fdeaea" stroke="#b91c1c" stroke-width="1.8" opacity="1.00"/>
+<text x="535.0" y="115.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#b91c1c" font-weight="700">fault</text>
+<line x1="232.0" y1="110.0" x2="246.0" y2="110.0" stroke="#6b7280" stroke-width="2.0" stroke-linecap="round" marker-end="url(#a6b7280)" opacity="1.00"/>
+<line x1="442.0" y1="110.0" x2="456.0" y2="110.0" stroke="#6b7280" stroke-width="2.0" stroke-linecap="round" marker-end="url(#a6b7280)" opacity="1.00"/>
+<line x1="135.0" y1="136.0" x2="135.0" y2="176.0" stroke="#b91c1c" stroke-width="2.0" stroke-linecap="round" marker-end="url(#ab91c1c)" opacity="1.00"/>
+<text x="150.0" y="162.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#b91c1c" font-weight="700">the data is already in the pipeline</text>
+<rect x="40.0" y="180.0" width="570.0" height="40.0" rx="4" fill="#fbeee9" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="6 4" opacity="1.00"/>
+<text x="325.0" y="205.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#c2410c" font-weight="700">a dependent instruction encodes it into the cache  —  and survives</text>
+<text x="40.0" y="268.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#1a4f8b" font-weight="700">AMD: the check gates the issue</text>
+<rect x="40.0" y="286.0" width="190.0" height="44.0" rx="4" fill="#e8eef7" stroke="#1a4f8b" stroke-width="1.6" opacity="1.00"/>
+<text x="135.0" y="313.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f" font-weight="700">permission check</text>
+<rect x="250.0" y="286.0" width="190.0" height="44.0" rx="4" fill="#e8eef7" stroke="#1a4f8b" stroke-width="1.6" opacity="1.00"/>
+<text x="345.0" y="313.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">load issues</text>
+<rect x="460.0" y="286.0" width="150.0" height="44.0" rx="4" fill="#fdeaea" stroke="#b91c1c" stroke-width="1.8" opacity="1.00"/>
+<text x="535.0" y="313.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#b91c1c" font-weight="700">fault</text>
+<line x1="232.0" y1="308.0" x2="246.0" y2="308.0" stroke="#6b7280" stroke-width="2.0" stroke-linecap="round" marker-end="url(#a6b7280)" opacity="1.00"/>
+<line x1="442.0" y1="308.0" x2="456.0" y2="308.0" stroke="#6b7280" stroke-width="2.0" stroke-linecap="round" marker-end="url(#a6b7280)" opacity="1.00"/>
+<text x="640.0" y="313.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#15803d" font-weight="700">nothing to leak</text>
+<text x="470.0" y="396.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="16" fill="#12365f" font-weight="700">The check moved.  The speculation did not.</text>
+</svg>

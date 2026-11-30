@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="500" viewBox="0 0 940 500">
+<defs>
+<marker id="a1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1a4f8b"/></marker>
+<marker id="ac2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c2410c"/></marker>
+<marker id="ab91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b91c1c"/></marker>
+<marker id="a15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#15803d"/></marker>
+<marker id="a6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker>
+<marker id="a12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#12365f"/></marker>
+<marker id="a7ea2c8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7ea2c8"/></marker>
+</defs>
+
+<text x="380.0" y="96.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#1a4f8b" font-weight="700">leaks through the cache or TLB</text>
+<text x="740.0" y="96.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#1a4f8b" font-weight="700">leaks through an internal buffer</text>
+<text x="190.0" y="196.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c" font-weight="700">the window opens</text>
+<text x="190.0" y="214.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c" font-weight="700">by a FAULT</text>
+<text x="190.0" y="346.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#15803d" font-weight="700">the window opens</text>
+<text x="190.0" y="364.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#15803d" font-weight="700">by a MISPREDICTION</text>
+<rect x="210.0" y="130.0" width="340.0" height="130.0" rx="6" fill="#fbeee9" stroke="#c2410c" stroke-width="1.8" opacity="1.00"/>
+<text x="380.0" y="168.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">Meltdown</text>
+<text x="380.0" y="194.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">L1TF / Foreshadow</text>
+<rect x="570.0" y="130.0" width="340.0" height="130.0" rx="6" fill="#fbeee9" stroke="#c2410c" stroke-width="1.8" opacity="1.00"/>
+<text x="740.0" y="168.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">MDS / RIDL / ZombieLoad</text>
+<text x="740.0" y="194.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">TAA</text>
+<text x="740.0" y="220.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">CacheOut</text>
+<text x="740.0" y="246.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">SRBDS / CrossTalk</text>
+<rect x="210.0" y="280.0" width="340.0" height="130.0" rx="6" fill="#eef4fb" stroke="#15803d" stroke-width="1.8" opacity="1.00"/>
+<text x="380.0" y="318.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">Spectre v1  ·  v2  ·  v4</text>
+<text x="380.0" y="344.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">SpectreRSB / Retbleed</text>
+<text x="380.0" y="370.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">BHI  ·  Inception  ·  SLAM</text>
+<rect x="570.0" y="280.0" width="340.0" height="130.0" rx="6" fill="#eef4fb" stroke="#15803d" stroke-width="1.8" opacity="1.00"/>
+<text x="740.0" y="318.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">LVI</text>
+<text x="740.0" y="344.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#12365f">Downfall</text>
+<text x="470.0" y="452.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#12365f" font-weight="700">Both axes are performance features: faults for precise exceptions, mispredictions for speed.</text>
+<text x="470.0" y="476.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280" font-style="italic">Remove either one and you remove the bug — and the performance.</text>
+</svg>

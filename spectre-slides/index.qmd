@@ -1,0 +1,2134 @@
+---
+title: "Speculation and the Microarchitectural Leak"
+subtitle: "One bug, slowly. Then thirty of them, quickly."
+author: "CS 4250 — Computer Architecture"
+date: today
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    slide-number: true
+    incremental: false
+    controls: true
+    progress: true
+    hash: true
+    center: false
+    code-line-numbers: true
+    chalkboard: true
+    footer: "CS 4250 · Speculation and the Microarchitectural Leak"
+    preview-links: auto
+    fig-align: center
+    width: 1280
+    height: 800
+    margin: 0.08
+---
+
+## The Machine That Guesses {.smaller}
+
+A core at 1 GHz can start an instruction every **nanosecond**. That is the clock the
+whole pipeline is built around.
+
+About **one instruction in five** is a branch, and resolving one takes 10–20 cycles.
+A core that waited for the answer would idle most of the time.
+
+::: {.fragment}
+So it does not wait. It **predicts** — and then it **executes the prediction** before
+it is confirmed.
+:::
+
+::: {.fragment}
+This is not an optimisation bolted onto the pipeline. **It is how the pipeline is
+fed.**
+:::
+
+::: {.notes}
+This is the whole motivation, in one slide. Do not spend more than two minutes.
+
+The numbers are the ones they already carry: a nanosecond per instruction, one branch
+in five, ten to twenty cycles to resolve. Multiply them and the conclusion is forced —
+a core that waited would spend most of its life idle.
+
+The sentence to land is the last fragment. Students file branch prediction under
+"optimisation", which implies it could be switched off. It cannot. Without it the
+pipeline starves every fifth instruction.
+
+That framing matters later: when someone asks why we do not simply stop speculating,
+the answer is that we would lose most of the pipeline's throughput.
+:::
+
+## The Squash {.smaller}
+
+When the prediction turns out to be wrong, the core rolls back.
+
+- registers — restored
+- memory — restored
+- the program counter — restored
+
+::: {.fragment}
+That is what **precise exceptions** means: when control returns to the program, it
+is as if the wrong path never ran. Exactly.
+:::
+
+::: {.fragment}
+But the wrong path **did run**. It fetched, it decoded, it computed addresses, it
+loaded — for however many cycles it took the core to notice.
+:::
+
+::: {.fragment}
+Architecturally, none of it happened.
+:::
+
+::: {.notes}
+Say "exactly" twice. The precision is the point.
+
+The ISA's guarantee is strong: when the misprediction resolves, architectural state is
+identical to what it would have been had the core never guessed. Not approximately, not
+best-effort. That is the contract.
+
+Then the turn. The guarantee is about *results*, not about *work*. The wrong path spent
+real cycles doing real things, and one of those things — the one that matters — was
+touching memory.
+
+Architecturally that is all invisible, because invisibility is exactly what the ISA
+promised. The next slide asks where the work went.
+:::
+
+## Everything Is Timed {.smaller}
+
+The rollback is architectural. The hardware is still holding the results.
+
+- **L1 hit** — 4 cycles
+- **L2 hit** — 12 cycles
+- **DRAM** — 200 cycles
+
+::: {.fragment}
+Any program can time its own memory accesses — `rdtsc` on x86, `rdcycle` on RISC-V
+where the platform exposes it. So the state of the cache is **readable** by anyone
+who can run code on the machine.
+:::
+
+::: {.fragment}
+A wrong guess that touched memory has therefore left something **observable**
+behind.
+:::
+
+::: {.notes}
+The second half of the setup, and the half students skip.
+
+Even if the residue survives, it only matters if it can be read — and it can, because
+memory latency is measurable from inside a process. `rdtsc` is unprivileged on x86 and
+has been for decades; on RISC-V `rdcycle` is available wherever the platform exposes it,
+which most application cores do.
+
+The numbers are approximate and vary by machine; we measure ours later. What matters is
+the ratio: L1 is tens of times faster than DRAM, and that ratio is stable across
+generations.
+
+So the residue is not merely left behind. It is observable by anyone who can run code.
+That closes the setup, and the next slide names what it is.
+:::
+
+## Two Kinds of State {.smaller}
+
+![](figs/fig-contract.svg){height=430px}
+
+::: {.fragment}
+The ISA defines the left column and says nothing about the right. So the right
+column is where every one of these bugs lives.
+:::
+
+::: {.notes}
+Everything else in this deck is a consequence of this picture.
+
+Point at the left panel: registers, memory, the PC. These are what a program can
+observe, and the architecture guarantees they are restored exactly on a squash.
+Point at the right: caches, TLB, predictors, buffers. These are what makes the
+machine fast, and the architecture promises nothing about them.
+
+The word "promises" is doing work. The ISA is a contract, and this contract has a
+gap in it — not a bug, a gap. The gap was there from the first out-of-order
+machine and nobody had to care until 2017, because nobody had tried to read it.
+
+Two caches, a TLB, a branch predictor, a fill buffer: four structures, four
+chapters of this course, four attack surfaces.
+:::
+
+## The Bug Class in One Sentence {.smaller}
+
+> A wrong guess is rolled back in the registers, and not in the caches.
+
+::: {.fragment}
+Everything else in this deck is an instance of that sentence. A different guess, a
+different structure, a different fix — the same shape.
+:::
+
+::: {.fragment}
+> Speculation is not the bug. The **residue** of speculation is the bug.
+:::
+
+::: {.notes}
+The last line is the thesis of the whole deck. Write it on the board and leave it
+there.
+
+The temptation, when students first meet this material, is to conclude that
+speculation is dangerous and should be removed. That is wrong and it is also
+impossible — a core without speculation would be several times slower, and everyone
+would notice immediately.
+
+The bug is narrower and more interesting: a mechanism designed to be *invisible*
+leaves *visible* traces. The trace is the cache line. The visibility is the timer.
+
+Then hand straight to the victim function. Do not preview the variants; the next
+fifteen slides are one bug, and the count arrives much later.
+:::
+
+# Part I — One Bug, Slowly
+
+## The Victim {.smaller}
+
+```c
+char   array1[16];              /* the victim's data          */
+size_t array1_size = 16;
+
+void victim(size_t x) {
+    if (x < array1_size) {      /* a bounds check             */
+        char v = array1[x];     /* a byte we should not see   */
+        probe[v * 4096] = 1;    /* one page, chosen by v      */
+    }
+}
+```
+
+::: {.fragment}
+There is nothing wrong with this function. It is correct C. The bounds check is
+present, it is in the right place, and it works.
+
+It is also a gadget.
+:::
+
+::: {.notes}
+Say "there is nothing wrong with this function" and then stop. Let them look for
+the bug. There isn't one, and that is the point of the whole lecture.
+
+The three ingredients, and name them because they recur in every variant:
+
+- a **bounds check** — something that must be true before the access is safe;
+- an **index** — a value the caller controls;
+- a **dependent access** — `probe[v * 4096]`, where the address depends on the
+  secret. This is the encoder. Without it there is nothing to observe.
+
+`probe` is the attacker's array. In the browser version the victim and the
+attacker are the same address space (a JIT'd function and the attacker's typed
+array), so `probe` is simply the attacker's buffer. In the cross-process version
+it is shared memory. For now, just say "the attacker can read `probe` afterwards"
+and move on.
+
+Note the `* 4096`. We come back to it in two slides; do not explain it yet.
+:::
+
+## The Bound Is a Branch {.smaller}
+
+`if (x < array1_size)` is a compare and a conditional branch.
+
+On a pipelined core, the branch is resolved in a stage — **EX**, the execute stage —
+and **predicted** in the fetch stage.
+
+::: {.fragment}
+The prediction happens in cycle 1. The comparison happens in cycle 3.
+
+**The core decides whether the check passes before it knows the answer.** It has
+to; that is what prediction is for.
+:::
+
+::: {.fragment}
+And a predictor that decides before it knows is a predictor that can be **wrong
+on purpose**.
+:::
+
+::: {.notes}
+This slide connects the two setup slides: "The Machine That Guesses" said the core
+executes a prediction, and here is the specific prediction that matters.
+
+The numbers: the branch is checked in EX and predicted in fetch, so on a five-stage
+machine there is a two-cycle shadow. They have the predictor structure from "What a
+Predictor Is" — a table indexed by PC.
+
+What has not been asked yet is what "squashed" means at the cache level.
+
+Keep it short. The next slide supplies the structure.
+:::
+
+## What a Predictor Is {.smaller}
+
+Three tables, three jobs. Every core that speculates has some version of these:
+
+| Structure | Full name | Job |
+|---|---|---|
+| **BHT** | branch history table | direction — taken, or not taken? |
+| **BTB** | branch target buffer | target — *where* does this branch go? |
+| **RSB** | return stack buffer | returns — where did this `call` come from? |
+
+The tables are indexed by **PC**, so the answer is available in the same cycle as the
+fetch — that is why a correct prediction costs zero cycles.
+
+(Some manuals call the RSB the **RAS**, for return address stack. Same structure —
+this deck uses RSB throughout.)
+
+::: {.fragment}
+Two properties matter here, and neither is a defect:
+
+- **It is trained by execution.** Run a branch and the table learns it.
+- **It is shared and not flushed.** It survives context switches, system calls,
+  and (historically) privilege changes.
+:::
+
+::: {.fragment}
+A structure that **learns** from what it sees, and is **not reset**, can be
+**taught**.
+:::
+
+::: {.notes}
+This is a re-introduction rather than a review, so give the three structures a
+sentence each even if the room has seen them.
+
+BHT: indexed by the branch address, often XORed with recent history, so it learns
+patterns per branch rather than one bias per branch. It answers "taken or not".
+
+BTB: caches *targets* for indirect branches — `jalr`, a virtual dispatch, a switch
+table. It answers "where to", and it is the structure Spectre v2 attacks.
+
+RSB: a small stack of return addresses. A `ret`'s target is not in the instruction at
+all, so it needs its own structure. It is the structure Retbleed and Inception attack.
+
+The "indexed by PC" line is load-bearing: it is why prediction is free when it is
+right, and it is why an attacker can aim at a specific entry.
+
+Then the turn. Prediction is *learning*, not guessing. A predictor is a memory of what
+happened last time — which is exactly what makes it fast and exactly what makes it
+controllable from outside.
+
+"Not flushed" is the second half. If the tables were cleared on every context switch,
+training would still work within a process but cross-process attacks would be much
+harder. Historically they were not cleared, because clearing costs performance — the
+same trade as everything else in this deck.
+
+Do not say "poisoning" yet. v1 is *mistraining*, not poisoning, and the distinction
+matters when we reach v2.
+:::
+
+## Train It {.smaller}
+
+The attacker calls `victim(0)` thirty times.
+
+| call | `x` | check | predicted | actual |
+|---|---|---|---|---|
+| 1 | 0 | passes | — | taken |
+| 2 | 0 | passes | taken | taken |
+| … | 0 | passes | taken | taken |
+| 30 | 0 | passes | **taken** | taken |
+| **31** | **5000** | **fails** | **taken** | not taken |
+
+::: {.fragment}
+At call 31 the predictor is confident and wrong. The core fetches the wrong path
+— and then *executes* it.
+:::
+
+::: {.notes}
+This is the "steer" stage of the attack, and it is embarrassingly cheap. Thirty
+iterations of a loop.
+
+Note what the attacker is doing: they are not exploiting a weakness in the
+predictor. They are *using* it correctly. The predictor is supposed to learn from
+recent behaviour; the attacker simply controls recent behaviour.
+
+The value 5000 is arbitrary; anything `>= 16` works. The attacker does not even
+need to know where the secret is — just that it is adjacent to `array1`, which
+the bounds check guarantees is a real allocation.
+
+One honest note for the notes: on a real core the attacker usually cannot call
+the victim directly. They arrange for the victim's code to run with an
+attacker-influenced index, which is what the browser scenario gives you. The
+same-process version on the next slides is a teaching simplification.
+:::
+
+## The Window {.smaller}
+
+<table class="pipe-tbl">
+<thead>
+<tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr>
+</thead>
+<tbody>
+<tr><td>IF</td><td class="c1">bge</td><td class="c2">ld a1[x]</td><td class="c3">ld probe</td><td></td><td></td><td></td></tr>
+<tr><td>ID</td><td></td><td class="c1">bge</td><td class="c2">ld a1[x]</td><td class="c3">ld probe</td><td></td><td></td></tr>
+<tr><td>EX</td><td></td><td></td><td class="c1">bge</td><td class="c2">ld a1[x]</td><td class="c3">ld probe</td><td></td></tr>
+<tr><td>MEM</td><td></td><td></td><td></td><td class="c2">ld a1[x]</td><td class="leak">ld probe</td><td></td></tr>
+<tr><td>WB</td><td></td><td></td><td></td><td></td><td class="c2">ld a1[x]</td><td></td></tr>
+</tbody>
+</table>
+
+**IF** fetch · **ID** decode · **EX** execute · **MEM** memory · **WB** write back
+
+`bge` reaches EX in cycle 3 and discovers the check failed. By then two loads are
+already in flight behind it.
+
+::: {.fragment}
+The orange cell is the whole attack: `ld probe` reaches the memory unit in cycle
+5, **before the squash reaches it**, and fills a cache line on its way.
+:::
+
+::: {.notes}
+Same table shape as the annulment slide in the pipelining deck, deliberately. They
+should read it without help.
+
+Be honest that this is a teaching trace, not a cycle-accurate one. Real cores have
+much longer pipelines, deeper load queues, and the squash takes several cycles to
+propagate. The structure is right; the cycle numbers are illustrative.
+
+The load-bearing claim is the orange cell. A squash cancels the *writeback* and
+the *architectural effect*. It does not reach back into the memory unit and
+un-fetch a cache line. The line is in L1, and it stays there.
+
+Ask the room: "what would it cost to make the squash undo the cache fill?" That
+question has no cheap answer, and it is why this class survived.
+:::
+
+## What `array1[x]` Actually Reads {.smaller}
+
+![](figs/fig-layout.svg){height=380px}
+
+::: {.fragment}
+The out-of-bounds read is **not a fault**. `array1[5000]` is a perfectly valid
+address — it is just the wrong data. Nothing traps. Nothing is logged.
+:::
+
+::: {.notes}
+This is the point students miss most often, and it is worth dwelling on.
+
+A conventional buffer overflow reads memory that is mapped but belongs to
+something else. The MMU is happy. There is no segmentation fault, no page fault,
+no signal. The read *succeeds*; it just returns a byte the program had no business
+seeing.
+
+That is why Spectre v1 is so hard to detect: from the outside, the victim ran a
+correct program. The out-of-bounds access never committed architecturally, so
+there is nothing in any log to find.
+
+Contrast with Meltdown in Part II, where the read *does* fault — and the fault is
+the whole mechanism. Different halves of the same taxonomy, two slides from now.
+:::
+
+## Why 4096 {.smaller}
+
+The secret is one byte: 256 possible values. We need to turn a *value* into a
+*time difference*.
+
+::: {.fragment}
+`probe[v * 4096]` puts byte value `v` on page `v`, and on **cache line** `v`.
+:::
+
+::: {.fragment}
+- **4096 = the page size**, so two different byte values are never on the same page.
+- A **64-byte line** holds 64 bytes, so a stride of 1 would put 64 secret values on
+  one line and destroy the signal.
+- A stride of 4096 also defeats the **hardware prefetcher**: it sees 256 far-apart
+  streams, not one sequential one.
+:::
+
+::: {.notes}
+Three separate reasons, and students usually only know the first.
+
+The page-size reason is about *aliasing*: if two byte values shared a page, two
+distinct secrets would light up the same line and you could not tell them apart.
+
+The line-size reason is the sharper one. The cache is managed in 64-byte lines. A
+stride of 1 means `probe[0..63]` are all the same line, so byte values 0 through
+63 are indistinguishable. You need stride >= 64 just to get one bit of separation.
+Stride 4096 is the conventional, conservative choice.
+
+The prefetcher reason is the one people forget. Modern cores detect sequential
+streams and fetch ahead. If the probe array were dense, the prefetcher would drag
+in neighbouring lines and blur the result. Spreading the accesses 4 KB apart means
+each one looks like a separate stream and nothing gets prefetched usefully.
+
+Connect this to the memory-hierarchy deck: 64-byte lines, set indexing, and
+prefetching are all things they have already seen. This slide is where those
+mechanisms become an attack surface.
+:::
+
+## What Survives the Squash {.smaller}
+
+The branch resolves. The core does exactly what it promised:
+
+| | `bge` | `ld a1[x]` | `ld probe` |
+|---|---|---|---|
+| **Architectural** | resolved | **discarded** | **discarded** |
+| **Microarchitectural** | predictor updated | L1 filled | **L1 filled — survives** |
+
+::: {.fragment}
+The rightmost column is the leak. It is not a bug in the squash. The squash did
+its job perfectly — it discarded the *results*.
+:::
+
+::: {.notes}
+This table is the heart of Part I. Put it up, say nothing for a moment, then read
+the last cell out loud.
+
+The word "survives" is doing all the work. Every architectural effect was
+cancelled. The cache line was not.
+
+Note the middle column too: `ld a1[x]` also filled a line, with the secret byte
+itself. That is not directly observable — the attacker cannot see which line
+`array1[5000]` landed in, because they do not know the address. It is only useful
+because it *feeds* the third load. That dependency is why the encoder is a separate
+instruction.
+
+If someone asks "why not just read the secret directly from the cache?" — good
+question, and the answer is that the attacker does not know which line to look at.
+The encoding step is what makes the secret's *value* select a *known* address.
+:::
+
+## Encode {.smaller}
+
+After the transient window, exactly one line of `probe` is in L1.
+
+::: {.fragment}
+The attacker does not need to know **which** line until they measure. That is the
+trick: the secret chose the address, so measuring the address reveals the secret.
+:::
+
+::: {.fragment}
+This is a **covert channel** — 256 symbols, one per byte value, transmitted through
+the cache. The channel is the vulnerability's delivery mechanism, not the
+vulnerability itself.
+:::
+
+::: {.notes}
+Worth being precise about terminology here, because the literature is sloppy about
+it and the exam will ask.
+
+The *vulnerability* is: a bounds check can be bypassed transiently. The *covert
+channel* is: the cache carries the resulting byte. Either one alone is harmless.
+You need both.
+
+This is why "cache timing is the vulnerability" is on the misconceptions list. A
+cache that leaks nothing about values is possible in principle and would not fix
+Spectre — the attacker would find another channel (TLB, port contention, the
+branch predictor itself).
+
+Mention that the channel need not be the cache: NetSpectre used network timing,
+and the MDS family used internal buffers. Same encode step, different medium.
+:::
+
+## Decode: Flush+Reload {.smaller}
+
+![](figs/fig-flushreload.svg){height=390px}
+
+::: {.notes}
+Flush+Reload is the decoder, and it needs shared memory — which is why the
+browser case is the natural habitat.
+
+`clflush` is unprivileged on x86. That is not an accident; it is needed for
+non-temporal stores and for userspace cache management, and it is exactly the
+instruction an attacker needs. On RISC-V the equivalent is `cbo.flush` from the
+Zicbom extension, and whether it is available to userspace is a platform decision.
+
+`rdtscp` is also unprivileged. The pair (`clflush`, `rdtscp`) is the entire
+toolkit.
+
+The measurement is a race against the prefetcher and against other activity on the
+core, so the attacker repeats: hundreds of trials per byte, take the mode. That is
+why the attack is slow — see the next slide.
+
+Be honest that the ~60/~250 cycle figures are illustrative. On the machine in this
+room the numbers differ; we measure them later.
+:::
+
+## The Attack on One Page {.smaller}
+
+![](figs/fig-onepage.svg){height=280px}
+
+::: {.fragment}
+Every stage is a performance feature doing its job. **Not one of them is a
+memory-safety bug.**
+:::
+
+::: {.notes}
+This is the summary slide for Part I. If they remember one picture, this one.
+
+Read the four boxes and then say the fragment. The point cannot be made too many
+times: you could write this victim function in Rust, in a memory-safe language, in
+a formally verified kernel, and it would still leak. There is no memory-safety bug
+to find because there is no memory-safety bug.
+
+That is the sentence that should make the room uncomfortable, and it is the setup
+for the whole rest of the deck.
+:::
+
+## What It Costs {.smaller}
+
+The original work measured on the order of **10–500 kB/s** depending on setup.
+
+::: {.fragment}
+That is not a file-copy channel. It is also far more than enough:
+
+- a 256-bit AES key is **32 bytes** — well under a second;
+- a password is **shorter than that**;
+- a **KASLR slide** is a handful of bytes, and it unlocks everything else.
+:::
+
+::: {.fragment}
+**KASLR** — kernel address space layout randomisation. The kernel is placed at a
+random offset at each boot, so an attacker cannot hard-code the address of a kernel
+gadget. That offset is the **slide**. Leak it, and every kernel address is known.
+:::
+
+::: {.fragment}
+Bandwidth is the wrong metric. **A single correct byte is often decisive.**
+:::
+
+::: {.notes}
+Students consistently over-index on bandwidth and conclude "so it's not practical".
+
+It is practical. The attacks that matter are not exfiltration of a database; they are
+breaking the one secret that makes the next attack possible. A KASLR slide is worth
+more than a gigabyte of anything.
+
+Spell KASLR out here rather than assuming it. It comes back twice: EntryBleed breaks
+it, and Part V has to say that KASLR was never a security boundary in the first place.
+Students who do not have the term straight will lose both of those slides.
+
+Also worth saying: the attacker can run for a long time. This is not an interactive
+attack; it is a process that starts when a page loads and runs quietly.
+
+Honest caveat: the numbers vary enormously with microarchitecture, mitigations, noise,
+and whether SMT is available. Cite them as an order of magnitude, which is how the
+papers present them.
+:::
+
+# Part II — Meltdown
+
+## A Different Kind of Bug {.smaller}
+
+Everything so far needed a mistake in the *victim's* code: a bounds check that
+could be bypassed.
+
+::: {.fragment}
+Meltdown needs **no bug in your code at all**.
+:::
+
+::: {.fragment}
+```c
+char secret = *(char *)0xffff888000000000;  /* kernel memory */
+probe[secret * 4096] = 1;                   /* and then... */
+```
+That is the whole attack. Two lines. It is *correct* code in the sense that it
+does exactly what it says — it just should not be allowed to.
+:::
+
+::: {.notes}
+This is the sharpest turn in the deck, so slow down.
+
+Everything in Part I was "a program with a check that can be bypassed". A defender
+can respond: audit your checks, mask your indices, use a memory-safe language.
+
+Meltdown removes that response entirely. The check here is the MMU's, it is
+correct, it is enforced by hardware, and it is not bypassed. The read faults. The
+process gets SIGSEGV, correctly, every time.
+
+And the byte still leaks.
+
+Note the two lines are on separate conceptual slides in the original paper — the
+faulting load, and the transient use. What makes it work is that the *fault* is
+delivered late, and the second line runs in the gap.
+:::
+
+## The Permission Check Race {.smaller}
+
+![](figs/fig-meltdown.svg){height=400px}
+
+::: {.fragment}
+Nobody's check was wrong. On one design the check resolved **late**; on the other
+it **gated the issue**. That is the entire difference.
+:::
+
+::: {.notes}
+The picture is the argument. Left-to-right: the load issues, the check runs, the
+fault arrives. On Intel the data came back to dependent instructions *between* the
+second box and the third.
+
+Be precise about what "late" means: the fault must be delivered at a point where
+architectural state can be made precise — that is, at or near retirement. That is
+a requirement of the ISA, not a bug. The data, however, is available as soon as
+the cache returns it.
+
+AMD's design made the permission check part of the address translation that gates
+whether the access is issued at all. No check, no access, no data. That is why
+`meltdown: Not affected` on the machine in this room, and it is a design choice
+made decades before anyone asked the question.
+
+Some ARM Cortex-A75 cores were affected; later ARM cores were not. The bug is not
+"x86" — it is "check after issue", which happened to be what Intel did.
+:::
+
+## Why Precise Exceptions Create It {.smaller}
+
+A core that executes out of order finishes instructions in whatever order they become
+ready. It still has to *report* faults in program order.
+
+::: {.fragment}
+So it needs a **reorder buffer**: a structure that tracks every in-flight instruction
+and commits them in program order, no matter what order they finished in.
+:::
+
+::: {.fragment}
+Precise means: when a fault is reported, everything before it has committed and
+everything after it has not. That requires **holding the fault** until the
+instruction is ready to retire.
+:::
+
+::: {.fragment}
+**The hold is the window.** The machinery that gives you precise exceptions gives the
+attacker a delay between *detecting* a fault and *delivering* it — and in that delay,
+the data is already in a register.
+:::
+
+::: {.notes}
+This is the most satisfying slide in the deck, so give it time.
+
+Build the argument from scratch rather than assuming it. Out-of-order execution
+finishes instructions in whatever order their operands arrive. Exceptions, though, must
+appear to happen in program order — a fault on instruction 100 must not be reported
+before instruction 99 has committed. Reconciling those two requirements is the entire
+purpose of the reorder buffer.
+
+So the fault cannot be delivered the moment it is detected. It has to be *held* until
+the instruction reaches the head of the buffer and is ready to retire.
+
+That hold is a window of real cycles, and during it the load's data has already come
+back from the cache and is sitting in a register where dependent instructions can use
+it.
+
+Do not let them conclude the reorder buffer is a mistake. It is not; without it,
+out-of-order execution and precise exceptions are incompatible, and you cannot build a
+usable machine. The point is that every mechanism has a shadow, and this is the shadow
+of precise exceptions.
+
+The general lesson, which recurs in Part V: you cannot fix this by making exceptions
+imprecise. That trades a security bug for a correctness bug.
+:::
+
+## KPTI {.smaller}
+
+If user mode cannot *address* kernel memory, there is nothing to read.
+
+**KPTI — kernel page table isolation**: separate page tables. While in user mode,
+kernel memory is not mapped at all.
+
+::: {.fragment}
+Cost: two page tables, and a write to **CR3** — the register holding the base of the
+current page table — on every trap and every return.
+
+- Naive: **5–30%** on syscall-heavy workloads, worse on microbenchmarks.
+- With **PCID** (process-context identifiers), the **TLB** — the translation lookaside
+  buffer, which caches recent address translations — need not be flushed, and the cost
+  drops substantially.
+:::
+
+::: {.fragment}
+This is a *real* fix. It removes the ability to name the address, which removes
+the attack. It is not a mitigation you can train programmers to defeat.
+:::
+
+::: {.notes}
+KPTI (also called KAISER) is the model of a good fix: it removes the capability
+rather than adding friction.
+
+The mechanism: in user mode, CR3 points at a page table that simply does not
+contain the kernel's mappings. A load of a kernel address does not fault because
+of a permission bit — it faults because the address is *unmapped*. There is no
+entry to walk, so there is no data to return, so there is nothing to leak.
+
+PCID is what made this affordable. Without it every syscall flushes the TLB and
+you pay enormously. With it you keep most of the TLB and pay a few percent.
+
+The 5–30% figure is workload-dependent and the literature disagrees wildly;
+microbenchmarks show much worse. Say so rather than quoting a single number with
+false confidence.
+
+Also note: KPTI does *not* help with MDS or with Spectre generally, because those
+do not depend on the kernel being mapped. It is specific to the Meltdown shape.
+:::
+
+## Why AMD Never Had It {.smaller}
+
+::: {.fragment}
+Because the check was in a different place, and had been since the design was
+drawn.
+:::
+
+::: {.fragment}
+This is worth sitting with. The bug was not "speculation is dangerous". It was
+"one microarchitecture put a check on the wrong side of a queue, and another did
+not".
+:::
+
+::: {.fragment}
+**A security property that depends on which side of a queue a check sits on is not
+a security property you can reason about from the ISA.**
+:::
+
+::: {.notes}
+The last line is the one to leave on the screen.
+
+Students want a rule they can apply — "avoid speculation", "use a safe language",
+"check the CVE list". The honest answer is that the security property here lives
+in the microarchitecture, and the microarchitecture is not specified anywhere a
+programmer can read.
+
+This is also the argument for why formal verification of software does not close
+the gap: the software can be correct and the hardware can still be wrong, in a way
+no software specification can express.
+
+Bridge to Part III: if the property is microarchitectural, then every fix is
+either a microarchitectural change (expensive, per-vendor, per-generation) or a
+software convention that must be applied by every programmer forever.
+:::
+
+# Part III — The Ladder
+
+::: {.notes}
+This is where the deck changes gear, and the change is the argument.
+
+Part I spent fifteen slides on one bug so that the mechanism would be completely
+clear. From here, each family gets about one slide. Once the four-stage recipe is
+firm — steer, execute, encode, decode — every variant is a substitution into it.
+
+If you gave every variant equal time, the room would learn thirty names and no
+mechanism. That is the failure mode of most talks on this subject.
+
+Say the gear change out loud so nobody thinks you are rushing because you are short
+of time.
+:::
+
+## The First Fix {.smaller}
+
+For Spectre v1, the obvious fix: if the check fails, make the index **safe**.
+
+```c
+if (x < array1_size) {
+    char v = array1[x & mask];   /* mask is 0 when the check fails */
+    probe[v * 4096] = 1;
+}
+```
+
+Linux's version is `array_index_nospec()`.
+
+::: {.fragment}
+This works, and it works for the right reason: the speculative path now computes
+an address that is **in bounds**, so there is nothing out of bounds to leak.
+:::
+
+::: {.notes}
+Note the shape of this fix: it does not prevent speculation, and it does not
+prevent the branch from being mispredicted. It makes the *consequence* harmless.
+
+That is the pattern for most software mitigations in this space: you cannot stop
+the machine from guessing, so you make the guess safe.
+
+`array_index_nospec` uses a data dependency to do the masking, so the compiler
+cannot reorder it away. That detail matters — a mask the compiler can hoist is not
+a mask.
+
+Cost: a few instructions on every user-controlled index in the kernel. Cheap
+individually, and it has to be applied in thousands of places.
+:::
+
+## The Fix Has a Bug {.smaller}
+
+::: {.fragment}
+**BCBS — Bounds Check Bypass Store** (CVE-2018-3693).
+:::
+
+::: {.fragment}
+The same misprediction can make a *store* transiently out of bounds, not just a
+load. And a transient store can overwrite a **security-critical value** — a
+permission flag, a function pointer, a return address — that a later, correctly
+speculated instruction then reads.
+:::
+
+::: {.fragment}
+So the fix for "reading the wrong thing" had a hole where the answer was "writing
+the wrong thing".
+:::
+
+::: {.notes}
+This is the first rung of the ladder, and the pattern is already visible: the fix
+addressed the variant that had been demonstrated, not the class.
+
+BCBS matters because it turns a *confidentiality* problem into an *integrity*
+problem, which is strictly worse — you are no longer just reading secrets, you are
+influencing control flow.
+
+The mitigation story for BCBS is messier: it needs barriers around stores whose
+targets are security-relevant, which is a much harder thing to audit than bounds
+checks.
+:::
+
+## Barriers, and the Audit Problem {.smaller}
+
+The blunt instrument: a speculation barrier after the check.
+
+```c
+if (x < array1_size) {
+    __asm__ volatile("lfence");    /* stop speculating here */
+    char v = array1[x];
+    ...
+}
+```
+
+::: {.fragment}
+Correct. Also expensive, and — more importantly — **it has to be everywhere**.
+:::
+
+::: {.fragment}
+The audit problem: every load whose address depends on untrusted input needs one,
+in every program, forever. Miss one and the class is back.
+:::
+
+::: {.notes}
+`lfence` as a speculation barrier is itself a microarchitecture-dependent story:
+on some Intel parts it only serialises after a microcode update, and on AMD it
+behaved differently. A portable barrier is not as portable as it looks.
+
+But the deep problem is not the instruction, it is the *scope*. This is a
+permanent, universal, per-site obligation with no compiler enforcement and no way
+to test for compliance.
+
+Hold that thought — it comes back as category 4 in Part V, and it is the one that
+should genuinely worry them.
+:::
+
+## Fix the Branch, Not the Check {.smaller}
+
+v1 mistrains a **direction**. The next attack poisons a **target**.
+
+::: {.fragment}
+**Spectre v2 — Branch Target Injection** (CVE-2017-5715).
+
+The attacker trains the BTB so that the victim's indirect branch — `call *%rax`,
+a virtual dispatch, a switch table — speculatively goes to an address the attacker
+chose.
+:::
+
+::: {.fragment}
+Now the attacker does not need a gadget in the victim's code. They need a gadget
+**anywhere in the address space** that the victim will speculatively execute.
+:::
+
+::: {.notes}
+The escalation from v1 to v2 is qualitative, and the slide should make that clear.
+
+v1: the attacker influences *whether* a branch is taken. They get whatever code
+follows the branch. Their control is limited to the victim's own code path.
+
+v2: the attacker influences *where* an indirect branch goes. They get an arbitrary
+target. That is a much stronger primitive — it is the difference between "run the
+next instruction" and "run any instruction".
+
+And it works across privilege boundaries, because the BTB is indexed by address
+and was not, historically, tagged by privilege.
+
+The "16-entry fully associative BTB" from the C906 is a nice concrete hook: small,
+fully associative, indexed by PC. Small tables collide more, which makes aliasing
+*easier*, not harder.
+:::
+
+## Poison the Target {.smaller}
+
+```c
+/* attacker, in their own address space */
+for (int i = 0; i < 30; i++)
+    indirect_call(&gadget);      /* BTB now says: this PC -> gadget */
+
+/* victim, elsewhere */
+victim->indirect_call(...);      /* speculatively goes to gadget */
+```
+
+::: {.fragment}
+`gadget` reads a secret and encodes it into the cache — the same encoder from
+Part I. The only thing that changed is how control got there.
+:::
+
+::: {.notes}
+The aliasing detail: the BTB is indexed by part of the PC, so the attacker does not
+need to target the victim's *exact* branch — only one that hashes to the same
+entry. With 16 entries, collisions are easy to arrange.
+
+This is also why v2 is harder to mitigate than v1: you cannot audit the victim's
+source code for it, because the victim's code is fine. The attacker supplied the
+target from a different address space.
+:::
+
+## Retpoline {.smaller}
+
+Replace indirect branches with a `ret` that the predictor cannot follow usefully.
+
+```asm
+call  set_up
+pause
+lfence
+jmp   *%rax        /* never actually executed speculatively */
+set_up:
+mov   %rax, (%rsp)
+ret
+```
+
+::: {.fragment}
+The `ret` uses the **RSB** — the return stack buffer — which is harder to poison than
+the **BTB**, the branch target buffer. The speculative path loops harmlessly instead of
+going where the attacker wants.
+:::
+
+::: {.fragment}
+A software fix, deployed by recompiling everything. It worked. **For four years.**
+:::
+
+::: {.notes}
+Retpoline is elegant and it was a genuine engineering achievement — Google shipped
+it in weeks.
+
+The mechanism: instead of letting the CPU predict an indirect target, you trap the
+speculation in an infinite loop that never commits. The predictor guesses, the
+guess is wrong, and the wrong path is a `pause`/`jmp` pair that goes nowhere.
+
+"Worked for four years" is the thesis of Part III. Retpoline was bypassed by
+Retbleed (2022), which attacked the return prediction that retpoline relies on.
+
+Cost: measurable on indirect-branch-heavy code, which is why it was painful for
+interpreters, virtual machines, and C++ code with lots of virtual calls.
+:::
+
+## Where We Are {.smaller}
+
+| | v1 | v2 |
+|---|---|---|
+| **Steers** | a direction | a target |
+| **Needs a gadget in** | the victim's code | any mapped code |
+| **Fixed by** | index masking, barriers | retpoline, IBRS, eIBRS |
+| **Fix status** | permanent software tax | bypassed, re-fixed, bypassed |
+
+**IBRS** — indirect branch restricted speculation, a microcoded switch that isolates
+predictor entries by privilege. **eIBRS** is the hardware version, much cheaper.
+
+::: {.fragment}
+Two variants, two fixes, and already the pattern is: **the fix is shaped like the
+attack, so the next attack is shaped like the fix.**
+:::
+
+::: {.notes}
+The last line is the organising idea for the rest of Part III. Say it clearly.
+
+Retpoline fixed v2 by routing speculation through the return predictor. So the
+next attack (Retbleed) went after the return predictor. eIBRS fixed v2 by tagging
+predictor entries with privilege; so BHI went after the *history* that selects
+entries.
+
+Every fix narrows the space of attacks, and the attacker moves to the boundary the
+fix created. This is not cynicism; it is how the field actually progressed, and it
+is why the count keeps growing.
+:::
+
+## Store-to-Load Forwarding {.smaller}
+
+A load can take its value from an older store that has not yet reached memory. That is
+a **feature** — it is how a core avoids stalling on every store followed by a load.
+
+::: {.fragment}
+**Spectre v4 — Speculative Store Bypass** (CVE-2018-3639).
+
+If the load forwards from a store that the core has *speculated* will not conflict,
+it can read a **stale** value — bypassing a newer store that would have made the
+access safe.
+:::
+
+::: {.fragment}
+Same shape as v1, different mechanism: the bounds check is enforced by a *store*,
+and the forwarding lets the load read the old, permissive value.
+:::
+
+::: {.notes}
+Forwarding is the standard answer to a store/load hazard: rather than wait for the
+store to reach memory, the load unit notices the address matches and hands the value
+straight across. It is what you do instead of stalling.
+
+v4 turns it around. The forwarding is *wrong* — it forwards a value that the program's
+ordering says should not be visible yet — and the wrong value is the one that passes
+the check.
+
+Mitigation: SSBD, a bit that turns the optimisation off. Cost is workload-dependent and
+often single-digit, but it is a real optimisation being disabled. That is category 2 in
+Part V.
+
+Affected essentially everyone: Intel, AMD, ARM, POWER, z. This was not a vendor bug.
+:::
+
+## L1TF: the Page Walk {.smaller}
+
+**Foreshadow / L1TF — L1 terminal fault** (CVE-2018-3615, -3620, -3646).
+
+When a page walk hits a **non-present** entry, the CPU may speculatively continue
+and use the *physical address* in that entry to index L1.
+
+::: {.fragment}
+The attacker writes a **PTE** (page-table entry) with a chosen physical address and the
+not-present bit set. Then a speculative load reads L1 data from **that physical
+address** — memory the process was never allowed to map.
+:::
+
+::: {.fragment}
+The fix is beautiful: **PTE inversion**. Non-present entries have their address
+bits inverted, so a speculative walk lands somewhere harmless. No measurable cost.
+:::
+
+::: {.notes}
+L1TF deserves its place because the fix is the cleanest in the entire deck — a
+format change with no performance cost, because non-present PTEs were never going
+to be used for anything anyway.
+
+Use it as the counterexample whenever someone claims nothing here is fixable.
+
+The three CVEs are three attack surfaces with one mechanism: SGX (read an
+enclave), OS/SMM (read the kernel), and VMM (read the host from a guest).
+
+Intel-specific, because it depends on how that page walk and L1 indexing interact.
+AMD was not affected.
+:::
+
+## MDS: the Buffers {.smaller}
+
+**MDS — microarchitectural data sampling** (CVE-2018-12126, -12127, -12130,
+CVE-2019-11091), published under four names: MDS, RIDL, ZombieLoad, Fallout.
+
+Fill buffers, load ports, and store buffers hold data **in flight**. A speculative
+load can sample them.
+
+::: {.fragment}
+| Variant | Full name | Buffer |
+|---|---|---|
+| **MFBDS** | microarchitectural fill buffer data sampling | fill buffers |
+| **MLPDS** | microarchitectural load port data sampling | load ports |
+| **MSBDS** | microarchitectural store buffer data sampling | store buffers |
+| **MDSUM** | data sampling of uncacheable memory | uncacheable memory |
+:::
+
+::: {.fragment}
+Here the leak is not the cache at all. It is the **staging hardware** — the buffers
+that exist to keep the memory system busy.
+:::
+
+::: {.notes}
+This is the first family where the encode step uses a different medium, and it is
+worth flagging: the taxonomy's second column.
+
+Fill buffers exist because a cache miss needs somewhere to park the incoming line.
+That buffer holds data from *any* context on the core, including another thread or
+another VM. A speculative load that samples it reads across a boundary the
+architecture enforces everywhere else.
+
+Mitigation: MD_CLEAR, which extends `VERW` to overwrite the buffers, issued on
+context switches and privilege transitions. Plus: turn off SMT, because the buffers
+are shared between threads.
+
+That last clause is the beginning of Part V's argument. Hold it.
+:::
+
+## TAA and SWAPGS {.smaller}
+
+**TAA — TSX asynchronous abort** (CVE-2019-11135) — the same buffers, reached through
+**TSX**, Intel's transactional synchronisation extensions. A transaction that aborts
+gives you a new way to create a transient window.
+
+::: {.fragment}
+**SWAPGS** (CVE-2019-1125) — the kernel's `swapgs` instruction can execute
+speculatively with the **wrong GS base**. `swapgs` swaps the **GS** segment base
+between user and kernel; get it wrong and a kernel entry gadget reads kernel memory
+using a userspace base.
+:::
+
+::: {.fragment}
+Both are the same lesson: **every new mechanism is a new way to open a window.**
+TSX was a feature nobody used. It still had to be disabled.
+:::
+
+::: {.notes}
+TAA is the funniest and most damning example in the deck. Intel's transactional
+memory was a commercial failure — almost nobody used it — and it still had to be
+turned off in microcode because it was an attack surface.
+
+SWAPGS is the reverse: a core kernel instruction, in every entry path, on every
+system call, with a speculative behaviour nobody had reason to think about.
+
+The generalisation is worth stating: the attack surface is not "the features users
+asked for". It is "the features the microarchitecture has".
+:::
+
+## The Return Stack {.smaller}
+
+The **RSB** — the return stack buffer, the third table from Part I — is a predictor too.
+So it has the same problem.
+
+::: {.fragment}
+- **SpectreRSB** (2018) — poison a return address; the victim's `ret` speculatively
+  returns to the attacker's gadget.
+- **Retbleed** (2022, CVE-2022-29900 AMD / -29901 Intel) — attack return prediction
+  itself. This bypassed **retpoline**, which was built on the RSB.
+- **Inception** (2023, CVE-2023-20569) — AMD Zen 1–4. Make an `XOR` look like a
+  recursive `call`, overflow the RSB with an attacker-chosen target.
+:::
+
+::: {.fragment}
+SpectreRSB → Retbleed → Inception is one continuous line: **the fix for v2 became
+the target.**
+:::
+
+::: {.notes}
+Retbleed is the clearest illustration of "the fix is shaped like the attack".
+
+Retpoline said: do not trust the BTB, use the RSB instead. Retbleed said: fine, then we
+will attack the RSB.
+
+Mitigations: RSB stuffing (fill it with safe entries on every transition), "safe
+RET" (replace returns with a sequence that cannot be mispredicted usefully), and
+on AMD, SRSO.
+
+Inception is remarkable because it works on fully patched Zen 1–4 machines and it
+does not need a mispredicted branch at all — it abuses a *load* predictor to fake
+a call. That is a genuinely new mechanism, and it is the kind of thing that makes
+people say "unfixable".
+
+Note the timeline: 2018, 2022, 2023. Five years of the same structure.
+:::
+
+## BHI: the Hardware Fix That Wasn't {.smaller}
+
+**Branch History Injection / Spectre-BHB** (CVE-2022-0001, -0002).
+
+eIBRS (Intel) and **CSV2** — ARM's cache speculation variant 2 — were *hardware* fixes
+for v2: tag predictor entries by privilege so userland cannot train kernel targets.
+
+::: {.fragment}
+BHI: the attacker cannot inject a **target**, but they can poison the **BHB** — the
+branch history buffer, the global record of recent branch outcomes. The BHB selects
+*which* predictor entry the kernel uses. Steer it, and you steer the kernel to a kernel
+gadget.
+:::
+
+::: {.fragment}
+The hardware fix constrained the target. It did not constrain the **index**.
+:::
+
+::: {.notes}
+This is the most important slide in Part III for the "conceptually unfixable"
+argument, so do not rush it.
+
+The sequence is: v2 demonstrated that predictors are shared and trainable. eIBRS
+responded by tagging entries with privilege — a real hardware change, in silicon,
+expensive to design. It closed the demonstrated attack.
+
+BHI then showed that the *history register* is also shared and also trainable, and
+that it selects among entries. So you can steer the kernel to a kernel gadget
+without ever injecting a target. Same privilege domain even — BHI demonstrated
+intra-mode injection, which broke the assumption that same-privilege code could
+not attack itself.
+
+The mitigation is to clear the branch history on kernel entry, which is exactly the
+kind of per-transition tax that KPTI and VERW already are.
+
+Say the punchline: "we fixed it in hardware, and the hardware fix had a hole in a
+structure we had not thought of as an input."
+:::
+
+## Rapid Fire I {.smaller}
+
+- **LVI** (CVE-2020-0551) — *Load Value Injection*. The attacker injects **data**
+  into the victim's speculative load. Not a predictor attack; a data-flow attack.
+  Mitigation: fences after untrusted loads. Reported up to 77% on some Xeon
+  configurations.
+- **Downfall** (CVE-2022-40982) — AVX-512, Intel's 512-bit vector extension. Its
+  `gather` instruction — one load from many scattered addresses — leaks the **vector
+  register file**. Intel 6th–11th Gen Core and 1st–4th Gen Xeon. Roughly nine years of
+  silicon. Mitigation: `GDS_CTRL` — a gather-data-sampling control bit — at up to ~50%
+  on gather-heavy code.
+
+::: {.fragment}
+Two new surfaces: **injected data** and the **register file**. Neither was on
+anybody's list in 2018.
+:::
+
+::: {.notes}
+LVI is conceptually distinct and worth a sentence: it inverts the direction of the
+attack. Instead of extracting a secret through a channel, the attacker *inserts*
+a value into the victim's speculative computation and lets the victim's own gadget
+leak something else.
+
+Downfall is the one that should make them angry. Nine years of shipping silicon,
+and the leak is in the vector register file — the thing that holds the actual
+computation, not a cache or a buffer. Mitigation cost up to 50% on gather-heavy
+workloads is enormous.
+
+Note "gather-heavy": that is a real, common pattern in AVX-512 code, which is why
+the mitigation hurt.
+:::
+
+## Rapid Fire II {.smaller}
+
+- **Zenbleed** (CVE-2023-20593) — AMD Zen 2. `vzeroupper` is supposed to zero the
+  upper bits of the **YMM** registers (the 256-bit vector registers) and on Zen 2 did
+  not always. Stale data leaks across contexts. *This is the CPU in this room.* Fixed
+  by microcode.
+- **CacheOut** (CVE-2020-0548, -0549) — data being evicted from L1 can be
+  transferred to leaky buffers on the way out.
+- **EntryBleed** (CVE-2022-4543) — `prefetch` timing reveals whether a kernel
+  address is mapped, breaking **KASLR under KPTI**.
+- **SLAM** (2024) — *Spectre with LAM*. Linear-address-masking features — Intel
+  **LAM**, ARM **TBI**, AMD **UAI**, all of which let software ignore some upper
+  address bits — create unmasked speculative addresses that reach gadgets.
+
+::: {.fragment}
+Note what EntryBleed does: it breaks **KPTI**, the fix from Part II. Not the
+protection it gave — the *assumption* that KPTI made addresses unguessable.
+:::
+
+::: {.notes}
+Zenbleed gets a callback in Part VI; flag it now so it lands twice.
+
+EntryBleed is the important structural point: KPTI was sold as removing the
+capability, and it did. But it also created an assumption — "the kernel base is
+hidden" — and EntryBleed attacked the assumption rather than the protection. KASLR
+was never a security boundary, and EntryBleed made that concrete.
+
+SLAM is the newest mechanism on the list and it is a *forward-looking* one: LAM is
+a feature being added to new CPUs, and it created a new way to form addresses that
+bypass masking. The bug class is not converging; it is tracking new features.
+:::
+
+## The Ladder {.smaller}
+
+<table class="tbl-tight">
+<thead>
+<tr><th>Variant</th><th>Window opens by</th><th>Fix</th><th>Status</th></tr>
+</thead>
+<tbody>
+<tr><td>Spectre v1</td><td>mispredicted direction</td><td>index masking, barriers</td><td><span class="tag tag-unfixed">permanent</span></td></tr>
+<tr><td>BCBS</td><td>mispredicted direction</td><td>barriers around stores</td><td><span class="tag tag-unfixed">permanent</span></td></tr>
+<tr><td>Spectre v2</td><td>poisoned BTB target</td><td>retpoline, IBRS, eIBRS</td><td><span class="tag tag-broken">bypassed</span></td></tr>
+<tr><td>Meltdown</td><td>permission-check race</td><td>KPTI + PCID</td><td><span class="tag tag-fixed">fixed</span></td></tr>
+<tr><td>Spectre v4</td><td>store-to-load forwarding</td><td>SSBD</td><td><span class="tag tag-gaveup">feature off</span></td></tr>
+<tr><td>L1TF</td><td>terminal page fault</td><td>PTE inversion</td><td><span class="tag tag-fixed">fixed</span></td></tr>
+<tr><td>MDS</td><td>speculative buffer sample</td><td>VERW + no SMT</td><td><span class="tag tag-gaveup">feature off</span></td></tr>
+<tr><td>Retbleed / Inception</td><td>return prediction</td><td>safe RET, SRSO</td><td><span class="tag tag-broken">bypassed</span></td></tr>
+<tr><td>BHI</td><td>branch history</td><td>clear BHB on entry</td><td><span class="tag tag-broken">bypassed</span></td></tr>
+<tr><td>Downfall</td><td>gather sampling</td><td>GDS_CTRL</td><td><span class="tag tag-fixed">fixed</span></td></tr>
+</tbody>
+</table>
+
+**SSBD** speculative store bypass disable · **VERW** the instruction microcode extends to clear the buffers · **SRSO** speculative return stack overflow · **SMT** simultaneous multithreading
+
+::: {.fragment}
+Read the last column, not the third. **Four of the ten have a fix you can call
+finished.**
+:::
+
+::: {.notes}
+This is the Part III payoff and it sets up Part IV.
+
+Do not read the table aloud. Read the last column and let them scan.
+
+The "feature off" tag is the honest one and the one students find surprising: for
+SSB and MDS the mitigation is to disable a performance feature. That is not a fix
+in the sense that KPTI is a fix; it is a decision that the feature is not worth its
+price.
+
+The "bypassed" tag means: the fix was deployed, and a later paper defeated it. That
+is the pattern from the "Where We Are" slide, now with evidence.
+:::
+
+# Part IV — How Many?
+
+## How Many? {.smaller}
+
+::: {.fragment}
+The count depends on how you count. That is not a dodge — it is the finding.
+:::
+
+::: {.fragment}
+- By **CVE**: around thirty, and still climbing.
+- By **paper**: more, because a paper often demonstrates several.
+- By **mechanism**: far fewer — and *that* is the useful number.
+:::
+
+::: {.fragment}
+The useful question is not "how many are there". It is **"how many shapes are
+there"**. The answer is a grid with four cells.
+:::
+
+::: {.notes}
+Resist the urge to give a single number. Every source disagrees because every
+source counts differently, and the disagreement is the teaching point.
+
+What matters is that the thirty names collapse into four mechanisms. Once you have
+the grid, a new CVE is a coordinate, not a new subject.
+
+This is also the answer to the student who asks "do I have to memorise all of
+these?" No. Learn the grid; look up the coordinates.
+:::
+
+## The Grid {.smaller}
+
+![](figs/fig-taxonomy.svg){height=440px}
+
+::: {.notes}
+After Canella et al., *A Systematic Evaluation of Transient Execution Attacks and
+Defenses* (USENIX Security 2019). Simplified: two axes, and the axes are the two
+things this course spent four lectures teaching.
+
+Vertical axis: how does the window open? Either an instruction **faults** and the
+fault is delivered late (Meltdown family), or a **misprediction** sends execution
+down a wrong path (Spectre family).
+
+Horizontal axis: what carries the secret out? Either architectural state that is
+timed — the cache, the TLB — or an internal buffer that is sampled.
+
+Four cells. Every variant in the deck lands in one, and the deck's Part I was cell
+(bottom-left) while Part II was cell (top-left).
+
+Both axes are performance features. That is the sentence on the figure and it is
+the reason the grid is not going to empty out.
+:::
+
+## Nine Years {.smaller}
+
+![](figs/fig-timeline.svg){height=420px}
+
+::: {.notes}
+The chart is a histogram of variants per year, and the argument is the shape: 2018
+is the spike, and then it never goes back to zero.
+
+2021 is genuinely quiet, and it is on the chart deliberately. It shows the pace is
+not monotonic, which makes the rest of the chart more credible. Honest charts have
+gaps in them.
+
+2025 is "still arriving" because the deck was written before the year was out. Say
+so rather than pretending to a count you do not have.
+:::
+
+## Every Fix Is Followed by a Paper {.smaller}
+
+| Fix | Deployed | Broken by |
+|---|---|---|
+| **retpoline** | 2018 | Retbleed, 2022 |
+| **KPTI** | 2018 | EntryBleed (assumption), 2022 |
+| **eIBRS** (hardware) | 2019 | BHI, 2022 |
+| **CSV2** (ARM hardware) | 2019 | BHI, 2022 |
+| **retpoline + RSB stuffing** | 2018 | Inception, 2023 |
+| **index masking** | 2018 | BCBS (the store shape) |
+
+::: {.fragment}
+Six fixes. Six follow-ups. **The mean time to a bypass is about three years.**
+:::
+
+::: {.notes}
+This table is the empirical core of the "unfixable" argument, and it is stronger
+than rhetoric because it is just dates.
+
+Be careful with EntryBleed: it did not defeat KPTI's protection, it defeated an
+assumption KPTI's deployment rested on (that the kernel base stays secret). That is
+a weaker claim than the others and the table should not overstate it. The notes are
+the place to say so.
+
+The three-year figure is a rough median over these six, not a statistic. Present it
+as an impression, not a measurement.
+:::
+
+## Why It Accelerated {.smaller}
+
+Three reasons the count grew rather than shrank:
+
+::: {.fragment}
+1. **The tools got better.** Once the recipe was published, finding a new instance
+   was an exercise: find a buffer or predictor, find a gadget, find a timer.
+2. **The surface grew.** Every new feature — TSX, AVX-512 gather, LAM, SMT
+   topologies — added a structure nobody had asked about.
+3. **The fixes created new boundaries.** Retpoline created the RSB as a target;
+   eIBRS created branch history as a target.
+:::
+
+::: {.fragment}
+Reason 3 is the one that should worry you. **Defence is generating offence.**
+:::
+
+::: {.notes}
+Reasons 1 and 2 are normal for any maturing attack class. Reason 3 is not, and it
+is the interesting claim.
+
+The mechanism: a fix works by constraining something. The constraint is a boundary.
+The boundary is a new thing to attack. This is not unique to microarchitecture, but
+microarchitecture makes it unusually severe because the fixes are in silicon and
+cannot be patched quickly.
+
+Point 2 deserves an example they have seen: TSX. A feature almost nobody used, and
+it had to be disabled in microcode because it was a window.
+:::
+
+# Part V — What Can Be Fixed
+
+## Four Kinds of Fix {.smaller}
+
+"The industry can't fix these" is too strong, and it is the claim a smart student
+will attack. The honest version has four categories.
+
+| | Category | Meaning |
+|---|---|---|
+| <span class="tag tag-fixed">1</span> | **Fixed in silicon** | a real bug, a real fix, finished |
+| <span class="tag tag-gaveup">2</span> | **Fixed by giving up the feature** | the leak *is* the sharing |
+| <span class="tag tag-broken">3</span> | **Provisionally fixed** | deployed, then bypassed |
+| <span class="tag tag-unfixed">4</span> | **Permanently unfixable** | no hardware can know your intent |
+
+::: {.notes}
+This slide exists because the previous version of this deck said "conceptually
+unfixable" and that claim does not survive contact. Meltdown was fixed. L1TF was
+fixed with zero cost. Downfall and Zenbleed got microcode.
+
+So give the four categories, and be precise about which ones are actually
+"unfixable in principle": 3 and 4. Category 4 is the one that matters.
+
+If a student pushes back that category 3 is just "not fixed yet", they are right,
+and that is a fine reading. The point is that the fix rate is slower than the
+discovery rate.
+:::
+
+## 1. Fixed in Silicon {.smaller}
+
+<span class="tag tag-fixed">fixed</span>
+
+- **Meltdown** — `RDCL_NO` ("rogue data cache load: not affected") in the
+  `IA32_ARCH_CAPABILITIES` MSR (model-specific register); later designs do not have the
+  race. AMD never did.
+- **L1TF** — PTE inversion. A format change, no measurable cost, complete.
+- **Zenbleed** — microcode.
+- **Downfall** — `GDS_CTRL` microcode.
+
+::: {.fragment}
+These are the existence proof. **The class is not uniformly unfixable**, and
+anyone who says otherwise is over-claiming.
+:::
+
+::: {.notes}
+Use this slide whenever the room starts to despair. It is short and it is true.
+
+PTE inversion is the star: a change to the format of a page-table entry, so that
+the bits a speculative walk would use are meaningless. It cost nothing because
+non-present entries were never going to be dereferenced anyway.
+
+The pattern across all four: the fix removes the *capability*, not the *speed*.
+That is what a real fix looks like.
+:::
+
+## 2. Fixed by Giving Up the Feature {.smaller}
+
+<span class="tag tag-gaveup">feature off</span>
+
+- **MDS** — `VERW` on every context switch, and **SMT off**.
+- **Spectre v4** — SSBD disables store-to-load forwarding.
+- **TAA** — TSX disabled entirely.
+
+::: {.fragment}
+The leak is not a side effect of the feature. **The leak is the sharing.** If two
+threads share a fill buffer, a speculative load can read across the boundary; there
+is no version of the buffer that is both shared and safe.
+:::
+
+::: {.fragment}
+So the "fix" is a decision that the feature is not worth its price — which is a
+business decision, not an engineering one.
+:::
+
+::: {.notes}
+This category is where the honest engineering conversation happens, and it is the
+one students find most interesting.
+
+"Turn off SMT" is not a patch. It is a 10–30% throughput decision made by a
+sysadmin or a cloud provider, and it is often made differently on different
+machines in the same fleet.
+
+TSX is the extreme case: a feature that was commercially unsuccessful and still had
+to be disabled. Nobody lost anything, which makes it easy — and that is not the
+normal case.
+
+Point at the sentence "the leak is the sharing". It generalises to every shared
+structure, which is the next slide.
+:::
+
+## 3. Provisionally Fixed {.smaller}
+
+<span class="tag tag-broken">bypassed</span>
+
+Anything gated on **predictor isolation**:
+
+- retpoline → Retbleed
+- eIBRS → BHI
+- CSV2 → BHI
+- RSB stuffing → Inception
+
+::: {.fragment}
+The fix is always "constrain the predictor". The predictor is finite, shared, and
+indexed by hashed addresses and history — so there is always another input.
+:::
+
+::: {.fragment}
+**A fix that works by constraining a finite shared structure is a fix with a
+search problem attached.**
+:::
+
+::: {.notes}
+The search problem framing is the useful idea. The attacker does not need a new
+vulnerability; they need a new *input* to the predictor. History, targets,
+privilege tags, aliasing — the list is bounded only by the structures the designer
+put in.
+
+This is why category 3 keeps refilling. It is not that the fixes are bad. It is
+that the structure they constrain has more inputs than the fix constrains.
+:::
+
+## 4. Permanently Unfixable {.smaller}
+
+<span class="tag tag-unfixed">permanent</span>
+
+**Spectre v1.** No hardware can know that *your* bounds check is a security
+boundary.
+
+```c
+if (x < array1_size) { ... }     /* a security check */
+if (i < n) { ... }               /* a loop bound */
+```
+
+::: {.fragment}
+These are the same instruction. The CPU cannot tell them apart, and it must not
+stall for either — stalling on every conditional branch would cost more than the
+whole pipeline is worth.
+:::
+
+::: {.fragment}
+So the fix is a **permanent, universal software contract**: every load whose
+address depends on untrusted input must be masked or fenced. Enforced by every
+programmer, forever, with no way to test compliance.
+:::
+
+::: {.notes}
+This is the slide the whole deck has been building to, and it should land quietly
+rather than dramatically.
+
+The argument is short. The CPU sees two identical branches. One is a security
+check and one is a loop bound. There is no bit in the instruction stream that
+distinguishes them. Therefore no microarchitectural mechanism can treat them
+differently. Therefore the distinction has to be made in software.
+
+And software cannot enforce it, because the obligation is semantic, not syntactic.
+A missed mask looks like a normal load.
+
+This is why the Spectre v1 mitigation line in sysfs is a description of *code
+discipline* rather than a hardware feature — you will see that in two slides.
+
+Contrast with category 1: KPTI removed a capability. There is no capability to
+remove here, because the capability is "load from an address the program computed",
+and that is the entire language.
+:::
+
+## SMT: the Structural Amplifier {.smaller}
+
+Simultaneous multithreading puts two threads on one core. They share:
+
+| Shared | Consequence |
+|---|---|
+| L1 data cache | Prime+Probe becomes practical |
+| Fill / load / store buffers | MDS reads across threads |
+| Branch predictors | Training crosses threads |
+| Execution ports | Port contention leaks |
+
+::: {.fragment}
+SMT does not create these bugs. It converts a **local** bug into a **cross-tenant**
+one — and cross-tenant is where the money is.
+:::
+
+::: {.notes}
+This is the "SMT is a nightmare" slide, and the framing matters: SMT is an
+*amplifier*, not a source.
+
+Every structure listed is shared by design, because that is what makes SMT pay. The
+whole point of SMT is that two threads use the same execution resources; if they
+did not share, there would be no benefit.
+
+So the mitigation is to turn it off, and the cost is the benefit. That is category
+2, and it is why cloud providers make different choices on different fleets.
+
+The cross-tenant point is the one with teeth: a bug that requires code on the same
+core is a curiosity. A bug that requires code on the same *physical machine* is a
+cloud security incident.
+:::
+
+## The Uncomfortable Conclusion {.smaller}
+
+::: {.fragment}
+We spent twenty years building machines whose performance depends on **shared,
+persistent, observable state** — and then connected them to each other.
+:::
+
+::: {.fragment}
+Every mitigation in this deck is one of three things:
+
+- remove a capability (**rare, and the only real fix**),
+- disable a feature (**a business decision**),
+- add a per-operation tax (**paid by everyone, forever**).
+:::
+
+::: {.fragment}
+There is no fourth option, because the fourth option would be to stop speculating —
+and nobody is going to do that.
+:::
+
+::: {.notes}
+Land the deck here before moving to the machines.
+
+The three-way list is the honest summary of the entire field. If they remember one
+structural claim from this lecture, this is the one.
+
+The last fragment is the joke that is not a joke. Removing speculation is
+technically a fix and economically impossible, which means the tax is permanent.
+
+Then pivot: "so let's look at what this actually looks like on the machine in front
+of you."
+:::
+
+# Part VI — This Machine
+
+## The Machine on the Desk {.smaller}
+
+**zoologist** — the machine this deck is presented on.
+
+| | |
+|---|---|
+| CPU | AMD Ryzen 5 PRO 4650U — **Zen 2 "Renoir"**, family 23 model 96 |
+| Cores | 6C / 12T, **SMT on** |
+| L1 | 32 KB 8-way data, 32 KB 8-way instruction |
+| L2 | 512 KB 8-way, per core |
+| L3 | 4 MB 16-way, per **CCX** (core complex) — there are two |
+| Line | 64 bytes |
+| ISA | AVX2 (256-bit vectors), **no AVX-512**; `clflush`, `rdtscp` |
+
+::: {.fragment}
+Four of these numbers are load-bearing for the rest of the deck:
+
+- **64-byte lines** set the probe stride — that is why it is 4096 and not 1.
+- **SMT on** is why the buffer-sampling family is relevant at all.
+- **32 KB, 8-way L1** is small enough to fill and evict deliberately.
+- **No AVX-512** is why one row of the next slide reads "Not affected".
+:::
+
+::: {.notes}
+Same treatment as the memory deck gave the four cores: the numbers they already
+learned, now doing a different job.
+
+Two numbers matter for the attack and are worth pointing at:
+
+The 64-byte line is why the stride is 4096 and not 1.
+
+SMT on is why the MDS family is relevant at all, and why the mitigations cost what
+they cost.
+
+No AVX-512 is why `gather_data_sampling` says "Not affected" — pure luck of the
+product tier, not a design decision about security. That is worth flagging because
+students will read "Not affected" as "safe design".
+:::
+
+## The Vulnerabilities Wall {.smaller}
+
+<pre class="shell"><code>$ for f in /sys/devices/system/cpu/vulnerabilities/*; do
+      printf '%-26s %s\n' "$(basename $f)" "$(cat $f)"; done
+
+gather_data_sampling       Not affected
+indirect_target_selection  Not affected
+l1tf                       Not affected
+mds                        Not affected
+meltdown                   Not affected
+retbleed                   Mitigation: untrained return thunk; SMT enabled with STIBP protection
+spec_rstack_overflow       Mitigation: Safe RET
+spec_store_bypass          Mitigation: Speculative Store Bypass disabled via prctl
+spectre_v1                 Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+spectre_v2                 Mitigation: Retpolines; IBPB: conditional; STIBP: always-on; RSB filling
+srbds                      Not affected
+tsx_async_abort            Not affected</code></pre>
+
+::: {.fragment}
+(abridged — 17 rows in total)
+:::
+
+::: {.notes}
+This is the payoff slide for Part VI, and it is free — no demo risk, no setup.
+
+Run it live if you like; it takes a second. The command is in the slide.
+
+What to point at: the right-hand column is not a list of features. It is a list of
+*different kinds of answer*. Three words appear — "Not affected", "Mitigation", and
+(in other rows) nothing at all.
+
+That maps exactly onto the four categories from Part V.
+:::
+
+## Reading the Wall {.smaller}
+
+| Row | Says | Category |
+|---|---|---|
+| `meltdown` | Not affected | <span class="tag tag-fixed">1 — never had the race</span> |
+| `l1tf`, `mds`, `srbds` | Not affected | <span class="tag tag-fixed">1 — Intel-only families</span> |
+| `gather_data_sampling` | Not affected | <span class="tag tag-fixed">1 — no AVX-512, by luck</span> |
+| `spec_store_bypass` | disabled via prctl | <span class="tag tag-gaveup">2 — opt-in feature off</span> |
+| `retbleed` | untrained return thunk | <span class="tag tag-broken">3 — a patch to the patch</span> |
+| `spectre_v1` | usercopy/swapgs barriers | <span class="tag tag-unfixed">4 — code discipline</span> |
+
+::: {.fragment}
+`retbleed`'s mitigation is literally **the replacement for retpoline, itself
+patched**. That is category 3 in one line of kernel output.
+:::
+
+::: {.notes}
+This table is the Part V classification, in raw kernel output, on the machine in
+the room. That is the strongest form the argument can take.
+
+Point at the `retbleed` row and read it twice. The mitigation text names a
+mechanism ("untrained return thunk") that exists *because retpoline was attacked*.
+The patch has a patch.
+
+Point at `spectre_v1` and note what the text actually says: "usercopy/swapgs
+barriers and __user pointer sanitization". That is not a hardware feature. That is
+a description of how the kernel's source code was edited. It is category 4, and it
+will be there forever.
+
+Point at `gather_data_sampling: Not affected` and say clearly: this is luck of the
+SKU. A Xeon of the same era says otherwise.
+:::
+
+## What "Not Affected" Means {.smaller}
+
+::: {.fragment}
+"Not affected" is a claim about **this silicon**, made by the vendor, and it is
+not the same as "safe".
+:::
+
+::: {.fragment}
+Three different reasons produce the same three words:
+
+- the race was never in the design (`meltdown`),
+- the bug is in a structure this part does not have (`l1tf`, `mds`),
+- the feature is not in this model (`gather_data_sampling`).
+:::
+
+::: {.fragment}
+Only the first is a security property. The second is a different product. The third
+is **luck**, and luck does not survive the next generation.
+:::
+
+::: {.notes}
+This slide is about reading security claims correctly, which is a skill that
+outlives the CVE list.
+
+A "Not affected" row means a specific vendor tested a specific bug against this
+specific part. It is evidence, not proof, and it expires.
+
+The gather_data_sampling case is the clearest: this machine is not affected because
+it does not have AVX-512. Buy a different SKU and the row changes. Nothing about
+the design got safer.
+:::
+
+## What "Mitigation" Means {.smaller}
+
+`spectre_v2` on this machine:
+
+```
+Mitigation: Retpolines; IBPB: conditional; STIBP: always-on; RSB filling
+```
+
+::: {.fragment}
+Four mechanisms, and the qualifiers matter more than the mechanisms:
+
+- **IBPB** — indirect branch prediction barrier: the predictor flush happens on *some*
+  transitions, not all.
+- **STIBP** — single thread indirect branch predictors: the SMT isolation is paid for on
+  every cycle, on both threads.
+:::
+
+::: {.fragment}
+"Mitigated" is not a boolean. It is a **configuration**, and the configuration is a
+performance decision someone made.
+:::
+
+::: {.notes}
+Read the qualifiers out loud. "Conditional" and "always-on" are two different
+answers to the same question, and they cost different amounts.
+
+STIBP always-on is expensive — it constrains the indirect predictor between SMT
+siblings on every cycle. Someone chose that over the alternative, probably because
+the alternative was a worse attack.
+
+IBPB conditional means the full predictor flush happens only when the kernel thinks
+it is needed. That is a bet about which transitions matter, and bets like that are
+what Retbleed and Inception were about.
+
+The general lesson: a mitigation line in sysfs is a *record of a decision*, not a
+statement of safety.
+:::
+
+## SSBD Is Opt-In {.smaller}
+
+`spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl`
+
+::: {.fragment}
+`prctl`. Not "enabled". Not "always". **The protection is off unless a program asks
+for it.**
+:::
+
+::: {.fragment}
+Because turning it on costs performance, and most programs do not need it — and
+"most programs" is not a security boundary, it is a guess about who is running
+what.
+:::
+
+::: {.fragment}
+This is the most honest slide in the deck. **You are running with some of these
+mitigations off, and nobody told you.**
+:::
+
+::: {.notes}
+Be careful and accurate here: the default is per-process and the kernel default can
+be set at boot (`spec_store_bypass_disable=on`). So this is a *default*, not an
+absolute, and a hardened fleet would set it.
+
+But the default on a desktop is opt-in, and that is the honest thing to show
+students. The mitigation exists, it is deployed, and it is not on.
+
+This is the best concrete illustration of category 2 from Part V: the fix is a
+performance decision, and the default is "performance".
+
+Do not oversell it as negligence. It is a defensible engineering trade. The point
+is that "mitigated" does not mean "protected" unless you know the configuration.
+:::
+
+## Zenbleed Was This CPU {.smaller}
+
+**CVE-2023-20593** — AMD Zen 2. `vzeroupper` fails to zero the upper bits of the
+YMM registers; stale data leaks across contexts.
+
+::: {.fragment}
+This is the CPU in the room. Not an ancestor, not a sibling — **this die**.
+:::
+
+::: {.fragment}
+And it was **fixed**. By microcode. `vzeroupper` now does what the manual always
+said it did.
+:::
+
+::: {.fragment}
+So hold both facts at once: this machine shipped with a register-file leak, **and**
+this machine got a real fix. That is the strongest argument against the word
+"unfixable" — and it is the right frame for the next slide.
+:::
+
+::: {.notes}
+Zenbleed is the emotional centre of Part VI. Use it.
+
+The bug is embarrassingly simple: a register-zeroing instruction that did not
+always zero. The leak is in the *register file* — not a cache, not a buffer, the
+actual architectural-adjacent state. And it affected a shipping, widely deployed
+CPU family.
+
+Then the fix: microcode. It worked. It is done.
+
+That matters because the deck has just spent Part V arguing that some things are
+permanently unfixable. Zenbleed shows the other half of the picture — when the bug
+is a real, localised defect, the industry can and does fix it.
+
+What is *not* fixable is category 4: the shape where the hardware cannot know your
+intent. Keep those two claims distinct; conflating them is what makes security
+talks hand-wave.
+:::
+
+## The Demo That Didn't Work {.smaller}
+
+We tried the naive Spectre v1 PoC on this machine. At `-O2` it **failed**:
+
+<pre class="shell"><code>fastest-reload histogram: &lt;100:0  100-200:0  200-300:300  300-400:0  ...
+best byte was 84 ('T') in 0/300 tries</code></pre>
+
+::: {.fragment}
+Every probe line missed. The probe array was **never touched transiently** — the
+compiler had inlined the victim and the window was not what the paper assumed.
+:::
+
+::: {.fragment}
+**This is the mitigation working, seen from the attacker's side.** A modern
+compiler and a modern core make the naive attack not work, and that is a real
+result.
+:::
+
+::: {.notes}
+This slide is a gift, and it is more honest than a canned success.
+
+What happened: `gcc -O2` inlined `victim`, the training loop was optimised in ways
+that did not leave a useful misprediction, and the transient window closed before
+the probe access reached memory. The measurement is unambiguous — all 300 trials
+show the minimum reload time in the 200–300 cycle band, which is the miss latency.
+
+What it means: the published attack works, but it is *fragile*. It depends on
+compiler behaviour, core generation, and the exact shape of the dependent chain.
+That fragility is precisely why the software mitigations are meaningful.
+
+If you want a live demo, the honest one is the **timing channel**, not the full
+attack: a pointer-chase showing L1 / L2 / L3 / DRAM latency, which is safe, takes
+a second, and cannot destabilise the machine.
+
+Do not overclaim: this is one compiler, one optimisation level, one core. It is not
+evidence that zoologist is safe. It is evidence that naive attacks are naive.
+:::
+
+# Part VII — The Board on the Desk
+
+## The C906, Predicted {.smaller}
+
+The SG2000's big core: an **in-order** RISC-V C906 with a real predictor —
+8–16 Kb **GSHARE** BHT (indexed by the branch's PC *and* recent branch history),
+16-entry fully associative **BTB**, 4-level **RSB**.
+
+::: {.fragment}
+**Prediction, not measurement.** We did not test this board, and I will not pretend
+we did.
+:::
+
+::: {.fragment}
+What the architecture predicts:
+
+- **v1:** in-order cores still speculate on predicted branches, and the C906 has a
+  predictor in the fetch stage. It should be vulnerable. The small BTB (16 entries)
+  makes aliasing *easier*, not harder.
+- **Meltdown:** needs a permission-check race. Nothing suggests this design has one,
+  and M-mode with physical addressing changes the question entirely.
+- **MDS / L1TF:** need the Intel-specific buffer and page-walk behaviour. Unlikely.
+:::
+
+::: {.notes}
+Be very clear about the epistemic status: this is reasoning from the manual, not a
+result.
+
+The honest framing: the C906's predictor is small, which cuts both ways. A small
+fully-associative BTB is easier to alias (good for the attacker) but has fewer
+entries to train and may be flushed more often (bad for the attacker). We do not
+know which effect dominates without measuring.
+
+M-mode with physical addressing is the interesting wrinkle: the little core has no
+MMU, so there is no user/kernel boundary to cross and Meltdown's shape does not
+apply. That is a real architectural difference, not a mitigation.
+
+Turn it into a discussion prompt rather than a claim: "what would you measure, and
+what would falsify this?"
+:::
+
+# Part VIII — Synthesis
+
+## What We Learned {.smaller}
+
+1. **The ISA is a contract with a gap.** Architectural state rolls back;
+   microarchitectural state does not.
+2. **Speculation is not the bug.** The residue of speculation is the bug.
+3. **The count is not the point.** Thirty CVEs, four mechanisms.
+4. **The fixes are shaped like the attacks**, so the next attack is shaped like the
+   fix.
+5. **Only some of it is fixable**, and the unfixable part is a permanent tax on
+   software rather than on silicon.
+
+::: {.fragment}
+> Every structure you were taught as a **performance mechanism** is on the attack
+> surface list. That is not a coincidence. It is the same list.
+:::
+
+::: {.notes}
+Read these as the examinable summary. Each is a sentence that should expand into a
+paragraph.
+
+Claim 5 is the one to linger on, because it reframes "unfixable" from a complaint
+into an engineering statement: the tax is on programmers, not on fabs.
+
+Claim 1 is the one that connects to the rest of the course. The gap is not a bug in
+any particular chip; it is a gap in the abstraction this whole course has been
+teaching.
+:::
+
+## Discussion Prompts {.smaller}
+
+- A CPU cannot tell a security bounds check from a loop bound. **Design a
+  mechanism** that would let it — and say what it costs.
+- `spec_store_bypass` is off by default on this machine. **Should it be on?** Who
+  decides, and what do they need to know?
+- MDS is "fixed" by turning SMT off. **What would you tell a cloud provider** who
+  has to choose between 20% throughput and a cross-tenant leak?
+- Retpoline was bypassed in four years. **Was deploying it a mistake?**
+- The C906 has a 16-entry BTB. **Is that better or worse** for an attacker than a
+  4096-entry BTB? Argue both ways.
+- Which of the four categories does a **new feature** you would add to a CPU fall
+  into, before anyone attacks it?
+
+::: {.fragment}
+Every one is answerable from this deck. None has a single right answer.
+:::
+
+::: {.notes}
+The last prompt is the best one: it asks them to predict, which is the only way to
+test whether they have understood the structure rather than memorised the list.
+
+For the BTB question, the real answer is "it depends on whether aliasing or
+training capacity dominates", and the good students will say so.
+
+For the retpoline question, the defensible answer is "no, it bought four years" —
+but make them argue it.
+
+Do not answer them. Let the room do it.
+:::
+
+## Refs {.smaller}
+
+**Core papers**
+
+- Kocher et al., *Spectre Attacks: Exploiting Speculative Execution*, IEEE S&P 2018.
+- Lipp et al., *Meltdown: Reading Kernel Memory from User Space*, USENIX Security 2018.
+- Canella et al., *A Systematic Evaluation of Transient Execution Attacks and
+  Defenses*, USENIX Security 2019 — the grid.
+- Van Bulck et al., *Foreshadow*, USENIX Security 2018.
+- Weber et al., *Retbleed*, USENIX Security 2022.
+- Moghimi, *Downfall*, USENIX Security 2023.
+- Tuchecheerer et al., *Inception*, 2023.
+- Hertogh et al., *SLAM*, IEEE S&P 2024.
+
+**Hardware and OS**
+
+- AMD **Zen 2** / Ryzen 5 PRO 4650U — `lscpu`, `/sys/devices/system/cpu/vulnerabilities`
+  on zoologist. Every number in Part VI is from this machine.
+- XuanTie **C906 User Manual** (openc906), §7.1.3 — the BHT/BTB/RSB geometry in
+  Part I and Part VII.
+- Linux kernel documentation: `Documentation/admin-guide/hw-vuln/` — one file per
+  family, and the source for every mitigation string in Part VI.
+
+::: {.notes}
+The per-claim sources are in these notes, under each number.
+
+Be explicit that the zoologist numbers were read from the machine itself and the
+C906 numbers come from the vendor manual, so they know which ones to trust and
+which ones to check.
+
+The kernel `hw-vuln` documentation is the single best resource for this material
+and almost nobody reads it. Point at it.
+:::
