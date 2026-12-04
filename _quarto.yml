@@ -47,6 +47,9 @@ website:
       - text: Picking a Board
         menu:
           - picking-a-board/index.qmd
+      - text: Rowhammer
+        menu:
+          - hardware-attack-slides/index.qmd
   search: true
 
 format:

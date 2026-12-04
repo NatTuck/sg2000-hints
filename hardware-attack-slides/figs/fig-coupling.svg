@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="440" viewBox="0 0 940 440">
+<defs>
+<marker id="a1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1a4f8b"/></marker>
+<marker id="ac2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c2410c"/></marker>
+<marker id="ab91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b91c1c"/></marker>
+<marker id="a15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#15803d"/></marker>
+<marker id="a6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker>
+<marker id="a12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#12365f"/></marker>
+<marker id="a8193a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8193a8"/></marker>
+</defs>
+
+
+<line x1="80.0" y1="140.0" x2="860.0" y2="140.0" stroke="#1a4f8b" stroke-width="6.0" stroke-linecap="round" opacity="1.00"/>
+<text x="64.0" y="145.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#1a4f8b" font-weight="700">WL n</text>
+<text x="90.0" y="116.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c" font-weight="700">driven 0 V ↔ 3 V, once per activate</text>
+<line x1="80.0" y1="258.0" x2="860.0" y2="258.0" stroke="#b91c1c" stroke-width="6.0" stroke-linecap="round" opacity="1.00"/>
+<text x="64.0" y="263.0" text-anchor="end" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#b91c1c" font-weight="700">WL n+1</text>
+<text x="90.0" y="292.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#b91c1c">held at 0 V — never addressed</text>
+<line x1="320.0" y1="144.0" x2="320.0" y2="216.0" stroke="#c2410c" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4" opacity="1.00"/>
+<line x1="296.0" y1="216.0" x2="344.0" y2="216.0" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" opacity="1.00"/>
+<line x1="296.0" y1="226.0" x2="344.0" y2="226.0" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" opacity="1.00"/>
+<line x1="320.0" y1="226.0" x2="320.0" y2="254.0" stroke="#c2410c" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4" opacity="1.00"/>
+<text x="352.0" y="228.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c" font-weight="700">Cc</text>
+<line x1="490.0" y1="144.0" x2="490.0" y2="216.0" stroke="#c2410c" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4" opacity="1.00"/>
+<line x1="466.0" y1="216.0" x2="514.0" y2="216.0" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" opacity="1.00"/>
+<line x1="466.0" y1="226.0" x2="514.0" y2="226.0" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" opacity="1.00"/>
+<line x1="490.0" y1="226.0" x2="490.0" y2="254.0" stroke="#c2410c" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4" opacity="1.00"/>
+<text x="522.0" y="228.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c" font-weight="700">Cc</text>
+<line x1="660.0" y1="144.0" x2="660.0" y2="216.0" stroke="#c2410c" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4" opacity="1.00"/>
+<line x1="636.0" y1="216.0" x2="684.0" y2="216.0" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" opacity="1.00"/>
+<line x1="636.0" y1="226.0" x2="684.0" y2="226.0" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round" opacity="1.00"/>
+<line x1="660.0" y1="226.0" x2="660.0" y2="254.0" stroke="#c2410c" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4" opacity="1.00"/>
+<text x="692.0" y="228.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#c2410c" font-weight="700">Cc</text>
+<line x1="490.0" y1="262.0" x2="490.0" y2="304.0" stroke="#b91c1c" stroke-width="2.0" stroke-linecap="round" opacity="1.00"/>
+<rect x="452.0" y="304.0" width="76.0" height="24.0" rx="3" fill="#fbeadf" stroke="#b91c1c" stroke-width="1.8" opacity="1.00"/>
+<text x="490.0" y="321.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#b91c1c" font-weight="700">victim</text>
+<line x1="490.0" y1="328.0" x2="490.0" y2="364.0" stroke="#1a4f8b" stroke-width="2.0" stroke-linecap="round" opacity="1.00"/>
+<line x1="452.0" y1="364.0" x2="528.0" y2="364.0" stroke="#b91c1c" stroke-width="4.5" stroke-linecap="round" opacity="1.00"/>
+<line x1="464.0" y1="376.0" x2="516.0" y2="376.0" stroke="#b91c1c" stroke-width="4.5" stroke-linecap="round" opacity="1.00"/>
+<text x="542.0" y="372.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6b7280">a few tens of fC</text>
+<text x="470.0" y="62.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#12365f" font-weight="700">two long parallel conductors, a few tens of nm apart</text>
+<text x="80.0" y="380.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#12365f" font-weight="700">One wordline edge couples a sliver of charge into the neighbour. One sliver is far too small to matter.</text>
+<text x="80.0" y="406.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6b7280">The return edge gives part of it back. Repeat a hundred thousand times and the margin erodes.</text></svg>

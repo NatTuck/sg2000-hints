@@ -1,0 +1,220 @@
+/*-- scss:defaults --*/
+
+$presentation-heading-color: #1a4f8b;
+$presentation-heading-font-weight: 600;
+$link-color: #1a4f8b;
+$code-block-font-size: 0.78em;
+
+/*-- scss:rules --*/
+
+.reveal h1,
+.reveal h2 {
+  text-transform: none;
+}
+
+.reveal .slide-number {
+  color: #1a4f8b;
+}
+
+.reveal table {
+  font-size: 0.80em;
+}
+
+/* Wide comparison tables stay legible and on one line */
+.reveal .tbl-tight table,
+.reveal table.tbl-tight {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 0.72em;
+}
+
+.reveal .footer {
+  font-size: 0.5em;
+  color: #666;
+}
+
+.reveal blockquote {
+  border-left: 4px solid #1a4f8b;
+  padding-left: 1em;
+  font-style: italic;
+}
+
+.reveal code {
+  /* keep signal names legible and on one line */
+  white-space: nowrap;
+}
+
+/* Timing diagrams: one row per command, one column per cycle.
+   Same visual grammar as the pipeline tables in the Spectre deck. */
+.reveal table.timing-tbl {
+  font-size: 0.68em;
+  width: 100%;
+}
+
+.reveal table.pipe-tbl th,
+.reveal table.pipe-tbl td,
+.reveal table.timing-tbl th,
+.reveal table.timing-tbl td {
+  text-align: center;
+  padding: 0.22em 0.15em;
+  border: 1px solid #dbe3ee;
+}
+
+.reveal table.timing-tbl th:first-child,
+.reveal table.timing-tbl td:first-child,
+.reveal table.pipe-tbl th:first-child,
+.reveal table.pipe-tbl td:first-child {
+  text-align: right;
+  font-weight: 700;
+  color: #6b7280;
+  background: none;
+  width: 6em;
+}
+
+/* an ACT: the command that opens a row and starts the damage */
+.reveal table.timing-tbl td.act {
+  background: #dbe6f3;
+  color: #12365f;
+  font-weight: 700;
+}
+
+/* the precharge that closes it */
+.reveal table.timing-tbl td.pre {
+  background: #eef1f5;
+  color: #6b7280;
+}
+
+/* a read or write served from the open row buffer */
+.reveal table.timing-tbl td.rdwr {
+  background: #dcf0e2;
+  color: #15803d;
+}
+
+/* the refresh that would have saved the victim */
+.reveal table.timing-tbl td.ref {
+  background: #f1ecd8;
+  color: #8a6d1f;
+  font-weight: 700;
+}
+
+/* the forbidden interval: not enough time has passed */
+.reveal table.timing-tbl td.wait {
+  background: repeating-linear-gradient(
+    -45deg, #f7f9fc, #f7f9fc 4px, #eef2f7 4px, #eef2f7 8px);
+}
+
+/* An instruction annulled by a squash — kept from the Spectre deck so the
+   two decks read as one course. */
+.reveal table.pipe-tbl td.killed {
+  background: #fbe4e4;
+  color: #b91c1c;
+  text-decoration: line-through;
+}
+
+/* the one cell that matters: the leak, the flip, the disturbance */
+.reveal table.pipe-tbl td.leak {
+  background: #c2410c;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.reveal table.pipe-tbl td.fault {
+  background: #fdeaea;
+  color: #b91c1c;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px #b91c1c;
+}
+
+.reveal table code {
+  color: #12365f;
+  background: none;
+}
+
+.reveal p code,
+.reveal li code {
+  color: #12365f;
+  background: #eef2f7;
+  padding: 0.04em 0.22em;
+  border-radius: 3px;
+}
+
+.reveal pre.shell {
+  font-size: 0.60em;
+  line-height: 1.25;
+  background: #f7f9fc;
+  border-left: 4px solid #8199b3;
+  padding: 0.6em 0.9em;
+}
+
+.reveal pre.shell code {
+  white-space: pre;
+}
+
+/* the "not affected" / "mitigation" / "unfixable" tags used on the
+   classification slides */
+.tag {
+  display: inline-block;
+  padding: 0.05em 0.5em;
+  border-radius: 3px;
+  font-size: 0.75em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.tag-fixed   { background: #dcf0e2; color: #15803d; }
+.tag-partial { background: #f1ecd8; color: #8a6d1f; }
+.tag-broken  { background: #fbe4e4; color: #b91c1c; }
+.tag-none    { background: #e6e1f4; color: #4c3d8f; }
+
+/* The victim row: pale, patient, and about to lose a bit. */
+.victim {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+/* The aggressor row: the one the program is allowed to touch. */
+.aggressor {
+  color: #1a4f8b;
+  font-weight: 700;
+}
+
+/* A number that is an order of magnitude, not a constant. */
+.approx {
+  color: #6b7280;
+  font-style: italic;
+}
+
+/* ---- the six opening step slides ----------------------------------------
+   Each is a wide diagram with its caption underneath.
+
+   Scoped to `.stepfig` on purpose: reveal caps images at a fraction of the
+   slide, so `width=100%` in the markdown is not enough and the figure comes
+   out small with dead space around it. But the body figures elsewhere in the
+   deck carry an explicit height, and forcing a width on those would distort
+   them -- so only these six images are forced. */
+.reveal .slide img.stepfig {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 545px !important;
+  object-fit: contain;
+  display: block;
+  margin: 0.2em auto 0.3em auto;
+}
+
+/* The caption is narration, not body copy -- keep it clearly subordinate to
+   the diagram it describes. */
+.reveal .stepcap {
+  font-size: 0.70em;
+  line-height: 1.4;
+  color: #12365f;
+  border-left: 3px solid #c2410c;
+  padding-left: 0.85em;
+  margin-top: 0.2em;
+}
+
+.reveal .stepcap strong {
+  color: #c2410c;
+}
+
+
+

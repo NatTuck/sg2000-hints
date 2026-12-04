@@ -1,0 +1,1489 @@
+---
+title: "Rowhammer"
+subtitle: "A program that writes to a row it never addressed"
+author: "CS 4250 — Computer Architecture"
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    slide-number: true
+    incremental: false
+    controls: true
+    progress: true
+    hash: true
+    center: false
+    code-line-numbers: true
+    chalkboard: true
+    footer: "CS 4250 · Rowhammer"
+    preview-links: auto
+    fig-align: center
+    width: 1280
+    height: 800
+    margin: 0.08
+---
+
+## Writing One Address {.smaller}
+
+![](figs/fig-open-1.svg){.stepfig}
+
+::: {.stepcap}
+**Step 1** — two rows of one bank, eight cells each. Every cell sits comfortably
+above or below its decision threshold: above the dashed line it reads 1, below it 0.
+:::
+
+::: {.notes}
+Open by pointing at the two rows. Eight cells each, so every one is readable.
+
+The bars are stored charge; the dashed line is the threshold the sense amplifier
+decides against. Above it, the cell reads 1. Below it, 0. Nothing is close to the
+line, which is the point: this is a healthy memory.
+
+Say "nothing is marginal" out loud, then move on. The next five slides spend that
+health.
+:::
+
+## One Write Does Nothing {.smaller}
+
+![](figs/fig-open-2.svg){.stepfig}
+
+::: {.stepcap}
+**Step 2** — the program writes one byte to an address in row 0. That wordline
+pulses and that one cell charges to full. **Row 1 does not move.**
+:::
+
+::: {.notes}
+This is a completely legal write. The program addressed a byte it owns.
+
+The wordline for row 0 goes to VPP, the cell charges, done. Look at row 1 — nothing.
+That is what a memory is supposed to do.
+
+Pause here. The whole deck is about the fact that this pause is a lie, and the next
+slide is why.
+:::
+
+## A Sliver Crosses {.smaller}
+
+![](figs/fig-open-3.svg){.stepfig}
+
+::: {.stepcap}
+**Step 3** — the pulse ends, and one cell in row 1 has lost a sliver of charge. Far
+too little to change what it reads. The wordlines are long parallel conductors about
+**40 nm apart**.
+:::
+
+::: {.notes}
+This is the frame to dwell on, because it is the whole attack.
+
+Driving one wordline couples a little charge into its neighbour. The coupling is
+roughly AC — the rising edge pushes charge in, the falling edge takes some back — so
+a single pulse leaves a small net *deficit*, not a clean step.
+
+Two things to get right, because students get them wrong:
+
+- The victim is a **1 that decays**, not a 0 pushed up to a 1. Crosstalk in the wire
+  sense would push it up; this does not.
+- **One write does nothing.** The cell is nowhere near the threshold. If you stopped
+  the machine here, nothing would be wrong.
+
+The attack is the repetition, which is the next two slides.
+:::
+
+## Refresh Is Imperfect {.smaller}
+
+![](figs/fig-open-4.svg){.stepfig}
+
+::: {.stepcap}
+**Step 4** — refresh rewrites the row. It restores almost all of the charge, but
+**not quite all of it**. The deficit does not fully heal.
+:::
+
+::: {.notes}
+Refresh is the thing that is supposed to make DRAM work. Every row is rewritten
+every 64 ms, which is why a capacitor that leaks still holds data.
+
+But refresh restores the cell to *its* margin, and if the margin has already been
+eaten, refresh does not put it back. It restores most of the charge and leaves the
+deficit.
+
+This is the slide that makes the compounding work. Without it, the attack would be a
+curiosity: hammer, stop, recover. With it, every cycle starts slightly worse than the
+last.
+:::
+
+## A Hundred Thousand Times {.smaller}
+
+![](figs/fig-open-5.svg){.stepfig}
+
+::: {.stepcap}
+**Step 5** — do it a hundred thousand times. Each cycle takes a sliver and gives most
+of it back. The margin shrinks faster than refresh repairs it, and the cell still
+reads **1**.
+:::
+
+::: {.notes}
+The numbers, roughly: a cell needs on the order of 10⁵ activates of its neighbour
+before it flips. Inside one 64 ms refresh window you can issue far more than that,
+which is what makes the attack practical rather than theoretical.
+
+Note that the bit still reads 1 here. That is deliberate — a partially degraded cell
+is invisible to the program. There is no error, no log, no symptom until the moment it
+flips.
+
+Do not quote a precise threshold. It is a distribution (Part II), not a constant.
+:::
+
+## The Bit Flips {.smaller}
+
+![](figs/fig-open-6.svg){.stepfig}
+
+::: {.stepcap}
+**Step 6** — the charge is now below the threshold. That cell reads **0**, and the
+program never addressed row 1. Nothing in the program was wrong. Nothing in the DRAM
+was defective.
+:::
+
+::: {.notes}
+The flip. The cell that was a 1 now reads 0, and the only thing that touched it was
+repeated writes to a different row.
+
+Three points to close on:
+
+- **The program did nothing illegal.** Every address it wrote was its own.
+- **The DRAM did nothing wrong.** This is what a dense capacitor array does when you
+  drive its neighbours hard.
+- **It is the repetition that matters.** Step 3 was one write and did almost nothing.
+  The attack is the *rate*, and the rate is what makes this a hardware problem rather
+  than a software bug.
+
+If someone asks whether this is really how it works: it is a schematic, not a
+simulation. The real cell holds tens of femtocoulombs and one edge couples a few
+percent. The *shape* — a small per-cycle deficit, imperfectly repaired — is right,
+and the shape is what matters. The two mechanisms are Part II.
+
+Then hand off to the next slide, which names what has just been broken.
+:::
+
+
+## That Is Not Supposed to Be Possible {.smaller}
+
+Addressable memory has one property that everything else rests on:
+
+> **Writing one address cannot change another address.**
+
+Not "should not". **Cannot.** It is the premise the machine is built on. Every
+compiler, every allocator, every page table, every sandbox assumes it.
+
+::: {.fragment}
+`0x8000` and `0x8001` are different addresses. They are not even necessarily
+different rows — two addresses one byte apart are in the *same* row, in the same
+bank, in the same chip.
+
+But if two rows happen to be physically adjacent wordlines, then hammering one can
+change a bit in the other. And the program doing the hammering only ever wrote to
+addresses it owns.
+:::
+
+::: {.fragment}
+So the question is not "how do I exploit this". It is the prior one: **how much
+memory does the machine assume it can trust, and what happens when that assumption
+fails?**
+:::
+
+::: {.notes}
+This is the payoff slide, and it is deliberately short. Do not add to it.
+
+The claim to press is the word **cannot**. Students will want to soften it to
+"should not" and that is exactly the wrong move. The whole point is that this is not
+a policy or a convention that someone broke — it is the structural property that
+makes addressing meaningful at all. If writing A could change B, the address is not
+an address.
+
+Two clarifications worth having ready:
+
+- **Adjacency is physical, not virtual.** `0x8000` and `0x8001` are virtual addresses
+  and have no bearing on which rows they land in. That is the subject of the next
+  part — the mapping is a vendor secret and the attacker has to find it or work
+  around it.
+- **It is not "the chip is broken".** The chip is behaving exactly as designed. This
+  is what a dense capacitor array does when you drive its neighbours hard. That is
+  why there is no patch: nothing to patch.
+
+Then hand off to Part I. The room now has a picture of the mechanism and a statement
+of why it matters. Part I earns the picture: what a row physically is, why opening
+one is expensive, and why refresh is the deadline everything races.
+:::
+
+# Part I — How DRAM Works
+
+## The Cell, One More Time {.smaller}
+
+You have seen this. Now look at it as a **circuit** rather than as a storage cost.
+
+![](figs/fig-cell.svg){height=470px}
+
+::: {.fragment}
+One transistor, one capacitor, one **wordline**, one **bitline**. The bit is charge
+on the capacitor — around **tens of femtocoulombs**. That is a few thousand
+electrons.
+:::
+
+::: {.notes}
+The memory deck taught this cell as an *economics* fact: one device instead of six,
+so 20× the density. Here it is a *circuit*, because everything Rowhammer does happens
+in the analog behaviour of these three wires.
+
+The numbers to land:
+
+- Cell capacitance is on the order of 10–25 fF, and it shrinks with every node.
+- The stored charge for a "1" is ~10–50 fC, which at 1.2 V is roughly 10⁵ electrons.
+  It is not a handful of electrons, but it is a *very* small analog quantity, and it
+  is being measured by an amplifier every time the row opens.
+- That is why the sense amplifier exists and why it is the most carefully designed
+  circuit in the chip.
+
+The wordline is not driven at the supply voltage. It is driven at **VPP**, a pumped
+high voltage, typically 2.5–3 V in a 1.2 V process. It has to be, or the access
+transistor cannot pass a full "rail" of charge onto the bitline. Remember VPP — it
+comes back in Part II as the reason a wordline edge is a violent event.
+
+Do not re-teach the 1T cell. Two minutes.
+:::
+
+## What a Row Is {.smaller}
+
+![](figs/fig-row.svg){height=450px}
+
+A **row** is one wordline, and every cell it touches. In a modern device that is
+**8,192 or 16,384 cells** — one bit from each column.
+
+::: {.fragment}
+So "adjacent rows" means adjacent **wordlines**, which in the layout are metal lines
+running **parallel**, a few tens of nanometres apart, for the whole width of the
+array.
+:::
+
+::: {.fragment}
+Two long parallel conductors, switching between 0 V and 3 V, a few tens of
+nanometres apart.
+
+**That is a capacitor.** Every activate pushes a little charge across the gap.
+:::
+
+::: {.notes}
+This is the geometry slide and it is the one to draw on the board if you draw
+anything.
+
+The key correction to a student's mental model: they think of a row as a horizontal
+line of data. It is — but the *physical object* is a wire, and the row's 8,192 cells
+are 8,192 transistors hanging off it, each with its own bitline crossing it. The
+wordlines are parallel to each other; the bitlines cross them perpendicularly.
+
+Adjacency in DRAM is *layout* adjacency, and it is measured in tens of nanometres.
+That is why the attack works at distance 1 and, as we will see, weakly at distance 2.
+
+Emphasise "for the whole width of the array". The coupling is not a point event; it
+is a long parallel-plate capacitor, which is why the coupling coefficient is large
+enough to matter at all.
+
+The physical address does not tell you which wordline you are on. Part I ends with
+that problem, and Part III shows two ways to solve it.
+:::
+
+## Opening a Row Is Expensive {.smaller}
+
+A bank holds one row open at a time. Opening a row reads it **destructively** — every
+cell dumps its charge onto its bitline — so the sense amplifiers latch the whole row
+and write it back. That array of sense amplifiers **is the row buffer**, and it is why
+a row can stay open at all.
+
+::: {.fragment}
+Reopening that row is cheap. Opening a **different** row means closing the old one
+first, and that close-then-open has a floor: **tRC ≈ 50 ns**.
+:::
+
+::: {.fragment}
+One attacker, one bank: **at most ~20 million opens per second.** That is the rate
+Part II is sized against — and because the limit is *per bank*, an attacker holding
+sixteen banks gets sixteen independent streams.
+:::
+
+::: {.notes}
+One idea on this slide, at one altitude: **opening a row costs time, and that cost is
+the rate limit the whole attack works inside.**
+
+Build it in the order the slide does.
+
+**Why a row can stay open.** Opening a row is a destructive read — the cell's charge is
+dumped onto the bitline and is gone. So the sense amplifiers latch the entire row and
+write it back. That array of sense amplifiers *is* the row buffer. It is not a cache
+bolted on; it is the only place the data physically exists between the destructive read
+and the restore. If someone asks why the row buffer exists, this is the answer, and it
+is the only answer.
+
+**Why switching rows costs.** The row buffer holds exactly one row. Coming back to that
+row is nearly free. Moving to a different row means closing the old one (precharge) and
+opening the new one (activate), and that close-then-open cannot go faster than tRC —
+roughly 45–50 ns in DDR4.
+
+**Why that is the attack's problem.** Hammering means reopening the *same* row over and
+over, so the attacker always pays the expensive path. One row, one attacker, one bank:
+
+    1 / 50 ns = 20 × 10⁶ opens per second
+
+and across a 64 ms refresh window that is about 1.3 × 10⁶ opens — against the ~139,000
+that Kim et al. needed. Roughly 9× headroom on a single bank. That is why the attack
+worked at all.
+
+**And why banks matter, in one clause.** The tRC floor is per bank. Sixteen banks means
+sixteen rows open at once, so an attacker gets sixteen independent streams, none of them
+fast enough on its own to look suspicious. That symmetry — every mechanism that makes
+memory faster is also a resource the attacker gets — is worth one sentence and no more.
+
+Deliberately not on this slide, and not needed: the four-step activate sequence, the row
+hit versus row miss timings, the channel/rank/chip hierarchy, bank groups and tCCD, and
+the tRCD/tRAS/tRP diagram. They were five slides at four different altitudes and they
+taught this one sentence. The full timing vocabulary is in the notes of the address
+mapping slide if someone asks; the subarray point that defines "adjacent" lives there
+too, where adjacency is the subject.
+
+If the room asks how a cell loses its charge in the first place, that is Part II, not
+here.
+:::
+
+## Refresh Is the Deadline {.smaller}
+
+![](figs/fig-refresh.svg){height=290px}
+
+A capacitor leaks. Left alone, every cell loses its bit, so every row is read and
+rewritten at least once per **64 ms**.
+
+::: {.fragment}
+That window is the deadline the attack races. The damage has to land **before**
+refresh repairs the cell — and the attacker gets the whole window to work in, not one
+row's turn at it.
+:::
+
+::: {.notes}
+One job on this slide: refresh is the clock the attack is running against.
+
+The figure is the whole story. Charge starts full, leaks across the window, and is
+restored at refresh — but only back to the cell's own margin, which is slide 14's
+point, so do not over-explain it here.
+
+**If a student does the naive division.** They may compute 7.8 µs between refreshes,
+divide by tRC, and get ~156 activates — then object that Kim et al. needed 139,000.
+That division is the wrong model, and it is worth saying so plainly: it assumes the
+attacker only gets one row's turn in the schedule. The attacker hammers continuously
+for the whole 64 ms window, so the budget is the ~1.3 million opens that fit in 64 ms
+on one bank (the arithmetic from the previous slide), not 156. There is roughly 9×
+headroom against Kim's threshold, and that is why the attack works at all.
+
+Do not put that arithmetic on the slide. It is a good answer to a good question, and
+it belongs in the answer rather than in the talk.
+:::
+
+## Why Refresh Doesn't Save It {.smaller}
+
+Refresh rewrites the cell to **its own** margin — not to a full one. So the damage does
+not heal between windows; it carries forward.
+
+- Refresh is issued in **bursts**, so the gaps between them are longer than the average.
+- A cell that is disturbed and then refreshed does not return to its original margin.
+- **139,000 is a tail statistic** — the weakest cell in the weakest module.
+
+::: {.fragment}
+Which is the whole problem: refresh defends the *typical* cell, and the attack only
+needs **one** weak one.
+:::
+
+::: {.notes}
+This slide closes the loop opened on the previous one: refresh is a real defence, and it
+still does not save you.
+
+Three points, and they are independent — any one of them would be enough to break the
+naive "refresh repairs everything" model:
+
+1. **Burst refresh.** A `REF` command refreshes many rows at once and blocks the rank
+   for tRFC, hundreds of nanoseconds. So the average gap is not the spacing; an
+   attacker's burst can land entirely inside one long gap.
+2. **Accumulation.** A disturbed cell that is then refreshed does not necessarily
+   return to its original charge margin. If refresh restores "just enough", the next
+   window starts from a worse position.
+3. **It is a population.** 139,000 is the number that flipped *the weakest cell in the
+   weakest module*. Most cells need far more.
+
+That third point is the one students miss, and it is the bridge into Part II: the
+threshold is a distribution, and the attack targets its tail. Do not develop it here —
+Part II has a slide for it, and this is the setup, not the payoff.
+
+Be honest that the accounting is subtle, that published papers disagree about parts of
+it, and that this deck is giving the shape rather than the derivation. That honesty is
+worth more than a fake precision.
+
+Then land the line: **refresh is the only reason DRAM works at all, and it is also the
+thing standing between a disturbed cell and a flipped bit.** Every mitigation in Part IV
+is ultimately a modification of refresh or of the activate rate.
+:::
+
+## Address Mapping {.smaller}
+
+The attacker needs two **physical addresses that differ only in the row bits.**
+
+But the physical address is scrambled:
+
+```text
+  physical address, 40 bits
+  ┌────────┬─────────┬────────┬───────┬──────────┬─────────┐
+  │  row   │  bank   │  rank  │ ch    │  column  │  offset │
+  └────────┴─────────┴────────┴───────┴──────────┴─────────┘
+       ↑  order, width, and even presence are undocumented
+          and differ between vendors, generations, and SKUs
+```
+
+::: {.fragment}
+There is no architectural way to ask. And it is worse than a bit-shuffle: **adjacency
+holds only within a subarray.** The row above the top of one subarray belongs to a
+different subarray entirely — physically nowhere near it.
+:::
+
+::: {.fragment}
+So the attacker **measures** the mapping, or refuses to need it.
+:::
+
+::: {.notes}
+The mapping function is a vendor secret and it is a *security-relevant* secret,
+which is why nobody publishes it. It is also why "just don't tell the attacker the
+mapping" has never worked as a defence.
+
+Two observations that make the slide land:
+
+- The bits are not contiguous. Row bits are typically interleaved with bank and
+  channel bits precisely *because* interleaving improves parallelism. The scrambling
+  is a performance feature, so it is not going away.
+- The `column` field sits between the row and the byte offset, so two addresses one
+  cache line apart are in the **same row**, not adjacent rows. Adjacency requires
+  stepping by a row's worth of bytes — which is 8,192 columns × 64 bits ≈ 64 KB, in
+  the *unscrambled* space, and something else entirely in the scrambled one.
+
+That 64 KB figure is the one students find intuitive, and it is worth saying with the
+caveat attached.
+
+**The subarray point, if asked.** A bank is not one giant array — it is built from many
+smaller subarrays, because a 65,536-row array with one sense amplifier per column would
+have absurd bitline capacitance. Adjacency holds *within* a subarray: the row above the
+top row of one subarray is the bottom row of a different subarray, which is physically
+somewhere else. So "the next row" is not "the next row" at a boundary. The address bits
+that select a subarray are not documented either, which makes the attacker's search
+space a little worse than the row bits alone suggest.
+
+That is the whole of the hierarchy material this deck needs. The channel/rank/chip walk
+lives in the memory-hierarchy deck.
+
+**Timing vocabulary, if asked.** tRCD is activate-to-column; tRAS is the minimum time a
+row must stay open; tRP is the precharge width; tRC = tRAS + tRP is the same-bank
+activate-to-activate floor, and it is the only one the attack cares about. The full
+ACT/RD/PRE diagram is in the notes of the "Opening a Row Is Expensive" slide.
+
+Foreshadow both solutions: measure it (DRAMDig, timing probes — Part III) or make it
+irrelevant (templating — Drammer, also Part III).
+:::
+
+# Part II — The Disturbance
+
+## 2014 {.smaller}
+
+Kim, Daly, Kim, Mutlu, and Lee, *"Flipping Bits in Memory Without Accessing Them"*,
+ISCA 2014.
+
+They did the obvious thing nobody had done: **hammered one row and read its
+neighbours.**
+
+::: {.fragment}
+Result, on DDR3 at room temperature:
+
+- **~139,000** activates of a row within one 64 ms refresh window.
+- Bit flips in **85% of the 129 modules tested**.
+- No defect, no manufacturing fault, **no software bug**.
+:::
+
+::: {.fragment}
+The finding was not "some DRAM is bad". It was **"all DRAM is like this, and the
+rate is a design parameter."**
+:::
+
+::: {.notes}
+Give the paper its due. This is a measurement paper, and its contribution is a
+methodology — hammer, then scan for flips — that is still the field's basic
+instrument.
+
+The 85% figure needs care: 110 of 129 modules. That is *modules*, not cells, and the
+modules were DDR3 from the era. Do not let the room hear "85% of your laptop".
+
+The third bullet is the sentence to dwell on. "No mistake" is the thesis of the whole
+deck, and here is the experimental proof: a correct chip, correctly programmed,
+flipping bits.
+
+The last fragment is the reframing. A defect is something you fix. A *design
+parameter* is something you trade against density, speed, and power — which means the
+fix is a trade, not a repair, and the trade was made before anyone knew it was a
+security parameter.
+
+Kim et al. also named the effect. Say the name now: **RowHammer**.
+:::
+
+## Two Mechanisms, One Symptom {.smaller}
+
+Kim et al. proposed two causes. Both are real, they act on different timescales, and
+the difference explains almost everything that came later.
+
+| | **Capacitive coupling** | **Hot-carrier trapping** |
+|---|---|---|
+| What moves | charge, through the gap between wordlines | electrons, into the gate oxide |
+| Timescale | every activate | cumulative over many |
+| Range | **distance 1** | **distance 1 and 2** |
+| Recovers? | mostly, on refresh | **slowly, or not at all** |
+| Temperature | worse when cold | worse when hot |
+
+::: {.fragment}
+The first one is fast and local. The second one is slow, cumulative, and **travels
+further** — which is why "just protect distance 1" was never going to be enough.
+:::
+
+::: {.notes}
+This table is the analytical spine of Part II, and it is the slide that separates a
+good answer from a memorised one.
+
+Do not present them as competing theories. They are two mechanisms operating at once,
+and the *proportions* depend on the device, the node, and the conditions. The 2014
+paper proposed both; later work has argued about the split, and the field still does
+not have a clean answer.
+
+The table's last two rows are the ones with teeth:
+
+- **Recovery.** Capacitive coupling is a field effect: stop hammering and the charge
+  redistributes. Trapping is *physical damage to the oxide* — electrons in traps that
+  empty on a timescale of milliseconds to seconds. That is why a hammered region can
+  stay weak after the attack stops, and it is the basis for the "residue" attacks in
+  Part III.
+- **Temperature.** These point in opposite directions, which is a genuinely useful
+  diagnostic: cool the chip and coupling-driven flips get worse (higher threshold
+  voltage, less margin); heat it and leakage/trapping get worse (retention drops).
+
+The distance-2 range is the crucial consequence and it is why Half-Double (2022) was
+not a surprise to anyone who had read this table.
+
+If you only have time for one slide in Part II, this is it.
+:::
+
+## Mechanism One: Coupling {.smaller}
+
+![](figs/fig-coupling.svg){height=430px}
+
+Wordlines are long parallel conductors. Driving one from 0 V to **VPP ≈ 3 V** couples
+charge onto its neighbours, and the neighbour is a floating capacitor trying to hold
+**tens of femtocoulombs**.
+
+::: {.fragment}
+The victim cell does not need to lose much. It needs to lose **enough that the sense
+amplifier latches the wrong way** — and its margin is already small by design, because
+small margin is what makes the cell small.
+:::
+
+::: {.notes}
+Draw the capacitor. Two parallel plates, the wordline and its neighbour, with the
+victim's access transistor hanging off the neighbour.
+
+The numbers that make it plausible:
+- Wordline-to-wordline capacitance in a modern array is on the order of a few
+  attofarads per cell pitch, and it is *shared* along the whole 8,192-cell line.
+- The victim's stored charge is ~10–50 fC. A coupled injection of even a few percent
+  of that, repeated, is enough to walk the cell voltage toward the decision threshold.
+
+The key insight is the last sentence: **the sense amplifier's margin is deliberately small.**
+Every process generation trades margin for density, so the amount of disturbance
+needed to flip a bit *decreases* as chips get better. This is the mechanism by which
+Moore's law made Rowhammer worse rather than better, and it is why the field never
+ran out of vulnerable parts.
+
+Analogy if it helps: a row of pendulums on a slightly springy beam. Push one, and the
+others wobble.
+
+Then the honest caveat: coupling alone is a *weak* effect and, by itself, would need
+absurd rates. It is the second mechanism that makes the attack practical. Which is
+the next slide.
+:::
+
+## Mechanism Two: Trapping {.smaller}
+
+![](figs/fig-trapping.svg){height=420px}
+
+Every activate drives the access transistor hard, and some electrons get **injected
+into the gate oxide** and trapped there. Trapped charge shifts the threshold
+voltage **Vth**.
+
+::: {.fragment}
+A shifted Vth means the transistor **leaks more when it is supposed to be off.**
+The victim's capacitor drains through its own access transistor, and the cell
+loses its bit *without anyone touching it*.
+:::
+
+::: {.fragment}
+Three consequences: it is **cumulative**, it does not fully recover, and it reaches
+**two rows away** — because the damage is in the *transistor*, and transistors are
+not point objects.
+:::
+
+::: {.notes}
+This is the mechanism that explains the awkward facts, so give it proper time.
+
+The physics: hot carriers — electrons accelerated by the high field near the drain —
+gain enough energy to surmount the oxide barrier and become trapped in the oxide.
+This is the same degradation mechanism that ages transistors (HCI, hot-carrier
+injection) and it is a well-understood reliability problem. Rowhammer is that
+reliability mechanism being *weaponised on a schedule*.
+
+The chain of causation, stated cleanly:
+```
+many activates → hot carriers → trapped charge in oxide → Vth shifts up
+              → access transistor leaks more in "off" state
+              → victim capacitor discharges faster
+              → bit flips before the next refresh
+```
+
+The distance-2 range comes from the fact that the trapped charge sits in the
+transistor and in the oxide/passivation between devices, and it can migrate along the
+wordline. That is the honest explanation for Half-Double, and it is why "guard rows at
+distance 1" (an early mitigation idea) was a bad bet.
+
+The "does not fully recover" point is what makes this the more sinister of the two.
+Detrapping takes milliseconds to seconds. A cell that has been hammered stays weak,
+which means an attack can leave the memory in a worse state than it found it — and it
+is the basis for attacks that hammer *once* and exploit *later*.
+
+Caveat for honesty: the exact split between coupling and trapping is still argued
+about in the literature, and it varies by node. Present it as "two mechanisms, both
+real, the balance is device-dependent".
+:::
+
+## The Threshold Is a Distribution {.smaller}
+
+![](figs/fig-trh.svg){height=420px}
+
+**TRH** — the *RowHammer Threshold* — is the number of activates needed to flip a
+cell. It is not a number. It is a **distribution over cells**.
+
+::: {.fragment}
+Kim et al. reported **139,000** because that was the **weakest cell in the weakest
+module they had.** The median cell needs far more. The attack targets the tail.
+:::
+
+::: {.fragment}
+Which means: **"our part needs 500,000" is not a defence.** It is a statement about
+your median, and the attacker only needs one cell in your machine.
+:::
+
+::: {.notes}
+This is the most important statistical point in the deck, and the one most often
+abused in vendor statements.
+
+Draw the distribution: a long right tail, a small population of very weak cells, and
+the threshold reported by a paper sitting at the far left of it.
+
+Consequences worth spelling out:
+
+1. **Any single number is a tail statistic.** Quoting it as "the" threshold is a
+   category error, and papers do it constantly.
+2. **More memory means more tail.** A 64 GB machine has 8× the cells of an 8 GB one,
+   so it samples further into the left tail. The attack gets *easier* as machines get
+   bigger, which is the opposite of most vulnerabilities.
+3. **It is a distribution over time too.** A cell's threshold moves with temperature,
+   with age, and with the *history* of having been hammered (trapping does not fully
+   recover).
+
+The vendor-statement point is worth making sharply because it is where the security
+argument usually goes wrong: "our DRAM has a threshold of 500K activations" is a
+statement that has never meant what it appears to mean.
+
+Bridge: this is why the field moved from "how many activates" to "what is the *rate*"
+— which is what TRR, PRFM and PRAC actually regulate. Part IV.
+:::
+
+## RowPress: Stop Hammering, Start Holding {.smaller}
+
+![](figs/fig-rowpress.svg){height=400px}
+
+You do not have to toggle the wordline. **Open a row and leave it open** — for tens of
+milliseconds — and the neighbouring cells leak away.
+
+::: {.fragment}
+Because the access transistors of the *open* row are on, and their bitlines are held
+at a rail. The neighbours see a **sustained** field instead of a pulsed one, and
+sustained is worse.
+:::
+
+::: {.fragment}
+It also defeats every mitigation that counts **activates**. RowPress does almost
+none.
+:::
+
+::: {.notes}
+The 2023 paper that reset the field's assumptions, and the slide that makes the point
+that "RowHammer" is now a family name rather than a mechanism.
+
+The mechanism, stated carefully: keeping a row open holds its bitlines at full swing
+for milliseconds. The adjacent wordlines are at 0 V, and the victim cells sit between
+a driven bitline and a quiet wordline. The sustained potential difference causes
+leakage that is much more effective per unit time than the pulsed coupling of
+conventional hammering.
+
+Why it matters for defence, and this is the sentence to land: **every deployed
+mitigation counts activations.** TRR counts them. RFM is triggered by them. PRAC
+counts them. RowPress produces a handful of activates and a *lot* of damage, so the
+entire counting architecture is blind to it.
+
+The tension it exposes is structural: the mitigations assume the threat is *rate of
+opening*, and RowPress says the threat is *duration of opening*. A counter that only
+sees rising edges cannot see a long high.
+
+Honest caveat: RowPress needs the row to stay open a long time, which requires either
+control over the memory controller's policy or a workload that naturally does long
+streaming accesses. That is a real constraint and it is why RowPress is a research
+result rather than a deployed exploit. Say so.
+:::
+
+## What the Model Got Wrong {.smaller}
+
+The 2014 model was: **hammer one row, flip its immediate neighbours, at distance 1,
+with enough activates.**
+
+Every clause has since been weakened:
+
+| Assumption | Status |
+|---|---|
+| adjacency is distance 1 | **Half-Double (2022)** — distance 2 works, via a "bridge" row |
+| the disturbance is per-activate | **RowPress (2023)** — sustained activation works better |
+| you must exceed a threshold | **TRRespass (2020)** — you can stay under it and spread out |
+| the effect is local to a bank | **SledgeHammer (2022)** — bank-level parallelism amplifies |
+| ECC prevents it | **ECCploit (2019)** — ECC *detects* it, which is a different claim |
+
+::: {.fragment}
+That table is the shape of the last decade: **not new physics, but the realisation
+that the 2014 model was a special case.**
+:::
+
+::: {.notes}
+This slide is the pivot from mechanism to attack, and it is worth reading as a list
+of *model failures* rather than a list of papers.
+
+The most instructive one is Half-Double. The 2022 result: if you hammer row N and
+row N+1, the disturbance on row N+2 is larger than you would predict from distance
+alone, because row N+1 acts as a **bridge** — it is itself disturbed, and its own
+disturbance adds to what it transmits. So the effect is not a simple inverse-distance
+falloff; it is *cooperative*.
+
+That is why guard rows at distance 1 (an intuitive mitigation) were a bad idea.
+
+The ECC row deserves its own sentence: ECC does not prevent flips. It *detects and
+corrects* single-bit errors. A hammer strong enough to flip two bits in one ECC word
+produces an **uncorrectable** error, which on most systems is a machine check — a
+crash, or a refusal to boot. That is a denial of service, not a defence, and it is
+also an *oracle*: the error report tells the attacker a flip happened.
+
+This is the slide to slow down on. Everything in Part III is a substitution into the
+weakened model.
+
+Close Part II by restating the two mechanisms in one line each, then move to the
+recipe.
+:::
+
+## The Commands Are Observable {.smaller}
+
+Here is the thing that makes Part IV possible:
+
+`ACT` is not hidden. It is a **command on a bus**, and something in the system is
+already counting them.
+
+::: {.fragment}
+- The memory controller issues them — so it can count them.
+- The DRAM receives them — so **it** can count them.
+- Performance counters can sample them (Intel's `UNC_M_CAS_COUNT`, Arm's PMU events).
+:::
+
+::: {.fragment}
+Every mitigation in this deck is a different answer to **"who counts, and what do
+they do when the count is too high?"**
+:::
+
+::: {.notes}
+Plant this flag now so Part IV is not a surprise catalogue. The whole defence
+landscape reduces to one question: where do you put the counter, and who do you trust
+to read it.
+
+Three placements, three trust models:
+
+- In the **memory controller** (PARA, BlockHammer, most deployed mitigations): cheap,
+  flexible, and trusts the controller's firmware.
+- In the **DRAM** (TRR, RFM, PRAC): cannot be disabled by the OS or the firmware, and
+  is the only option that survives an attacker who controls the platform. Costs
+  silicon area in the DRAM and is opaque by design.
+- In **software** (ANVIL, and the perf-counter approach generally): no hardware
+  change, and defeated by anything that hides or perturbs the counter.
+
+Note the delicious problem: the counter is the defence, and the counter's *visibility*
+is a side channel. SledgeHammer and friends use the mitigation's own behaviour to
+learn the mapping. That is Part IV's best slide.
+:::
+
+# Part III — The Attacks
+
+## The Recipe {.smaller}
+
+Four stages. Every attack in this part is a substitution into them.
+
+| Stage | The question | Part II said |
+|---|---|---|
+| **1. Get adjacent** | how do I place a row next to my target? | you need physical adjacency, and the mapping is hidden |
+| **2. Hammer** | how do I open it fast enough? | tRC caps you at ~20M/s per bank |
+| **2b. …without being caught** | how do I stay under the threshold? | TRR counts activates — so spread out |
+| **3. Target** | what do I flip? | something the kernel trusts |
+| **4. Use** | what does the flip buy me? | a page frame, a key, a pointer |
+
+::: {.fragment}
+Every paper in this part is one of these four boxes filled in differently. If you
+can place an attack in the recipe, you understand it.
+:::
+
+::: {.notes}
+This is the organising slide for the whole of Part III, and it is deliberately the
+same shape as the four-stage recipe in the Spectre deck (train, steer, encode,
+decode). Reuse the pedagogy: once the recipe is firm, each family gets one slide and
+the room does not drown in acronyms.
+
+Stage 3 and 4 are the ones students underrate. Flipping a bit is easy to describe
+and hard to *use* — a random bit in a random page is usually just a crash. The
+engineering is in choosing which bit, which is why the PTE is the target of choice:
+its layout is public, its position is predictable, and one bit of it is a page frame
+number.
+
+Say the frame out loud: **the physics is stages 1 and 2; the security is 3 and 4.**
+:::
+
+## Stage 3: The Page Table Entry {.smaller}
+
+![](figs/fig-pte.svg){height=420px}
+
+A PTE is 8 bytes. The **physical frame number** starts at bit 12. Flip a bit in the
+PFN and your virtual page now maps to a **different physical page**.
+
+::: {.fragment}
+That is the whole trick. You do not need to know *which* page. You hammer until
+*something* in your own page table changes, then you walk your mappings and find the
+one that moved.
+:::
+
+::: {.fragment}
+Now you have a page you can read and write, and it is **not yours**. Everything else
+in this part is a refinement of that sentence.
+:::
+
+::: {.notes}
+The elegance is that the attacker does not need to aim. A PTE is a dense, structured,
+self-describing object in memory the attacker already owns (its own page tables), and
+the attacker can *detect* a successful flip by walking its own mappings and comparing
+them to what it allocated.
+
+The detection loop is the key engineering insight:
+1. Allocate many pages, note their contents (a marker value).
+- Hammer.
+- Re-read every page. One of them now returns a *different marker* — because its
+  virtual address now points at a physical frame belonging to someone else.
+
+The first such page is a window into memory the attacker does not own. That is
+Seaborn's 2015 result, and it is still the canonical demonstration.
+
+Two details worth saying:
+- **Why the PFN and not the present bit or the permission bits?** Because the frame
+  number is the only field whose corruption gives you *new memory* rather than a
+  crash or a permission change. Flipping the user/supervisor bit is also used, but it
+  is more fragile.
+- **Why does the attack survive?** Because the page table is just memory, and the
+  hardware walks it without re-validating anything about how it got there. The MMU
+  trusts its own page tables completely. There is no integrity check on a PTE.
+
+That last point is the architectural analogue of the Spectre deck's "the ISA is a
+contract with a gap". Here the gap is: **the page table is data, and data can be
+disturbed.**
+:::
+
+## Seaborn, 2015 {.smaller}
+
+The first full exploit, and it was a **blog post**, not a paper.
+
+```c
+/* the entire idea, in five lines */
+for (i = 0; i < HAMMER_ITERATIONS; i++) {
+    maccess(row_a);
+    maccess(row_b);      /* two aggressors, one victim between */
+}
+/* then: re-read every page you own and look for one that changed */
+```
+
+::: {.fragment}
+Result: **kernel privileges from an unprivileged user process** on x86-64, using
+nothing but ordinary loads and stores.
+:::
+
+::: {.fragment}
+Two things made it work that people had assumed were protections:
+
+- The page tables are in **memory**, and memory is what we are attacking.
+- The attack needs **no bug** in the kernel. It subverts a correct kernel.
+:::
+
+::: {.notes}
+Seaborn's Project Zero write-up ("Exploiting the rowhammer bug to gain kernel
+privileges") is the reason the field exists as a security discipline rather than a
+reliability curiosity. Cite it as a blog post — putting it in a bibliography as a
+paper would be wrong, and students should learn that a blog post can be a primary
+source.
+
+The five lines are honest: the *hard* part is not the hammer loop, it is (a) getting
+physically adjacent pages, and (b) surviving long enough to find the flip before
+something crashes. The blog post spends most of its length on those two.
+
+The two "protections that were not":
+- **Page tables in memory.** This is the big conceptual one. The MMU is protected by
+  privilege levels, but the page table *structures* sit in ordinary DRAM pages that
+  the attacker can bring into its own cache and hammer. Privilege protects the
+  *registers*; it does not protect the data structure.
+- **No kernel bug.** Say it again: the kernel is correct. That is why there was no
+  patch, and why the industry's first response was denial.
+
+The response matters for Part IV: initially the claim was "this is a lab curiosity,
+it needs unrealistic access patterns". Seaborn's contribution was to show a
+*realistic* userland access pattern that worked. Every subsequent attack has been an
+argument of the same shape.
+:::
+
+## Getting Adjacent, Solved Twice {.smaller}
+
+**Solution A — reverse-engineer the mapping.**
+
+DRAMDig and friends: allocate a large block, time accesses, detect bank conflicts
+and row-buffer hits, and *search* the bit assignment. Expensive, needs a timer, and
+must be redone per platform.
+
+**Solution B — refuse to need the mapping.**
+
+Hammer **every** candidate pair in a large allocation and watch for any flip.
+
+::: {.fragment}
+Solution B is the one that generalises, because it needs **no timing primitive** and
+**no physical addresses** — just memory and patience. It is what turned Rowhammer
+from a datacentre attack into a **phone** attack.
+:::
+
+::: {.notes}
+Frame this as a design lesson rather than a list: when a defence rests on the attacker
+not knowing something, there are always two attacks — learn the secret, or make the
+secret irrelevant.
+
+Solution A is a *measurement* attack and it is fragile: it depends on the timer, on
+the mapping being stable, and on the attacker being able to observe conflict
+behaviour. Every one of those is removable by the defender, and the field keeps
+removing them.
+
+Solution B is a *coverage* attack. It costs O(n²) candidate pairs, which sounds
+prohibitive until you notice that n is the size of your allocation and that a phone
+has gigabytes.
+
+The templating loop, which gets its own slide next.
+
+One honest caveat: templating finds an adjacent pair *in your own memory*. That is
+necessary but not sufficient for an attack — you still need stage 3 and 4. Which is
+why Drammer had to pair it with a page-table strategy.
+:::
+
+## Drammer: Templating {.smaller}
+
+![](figs/fig-template.svg){height=400px}
+
+Hammer every candidate pair, scan the whole allocation for a flip, record the pair
+that worked, and **reuse it forever**.
+
+::: {.fragment}
+The template is stable: the mapping does not change, so a pair found once is a pair
+you can hammer forever. **One expensive search, then unlimited cheap attacks.**
+:::
+
+::: {.fragment}
+Drammer (CCS 2016) did this on **Android**, from an ordinary app, with no root and
+no timing primitive — and got root.
+:::
+
+::: {.notes}
+Drammer's authors were careful to separate the two costs, and that separation is the
+insight: the *search* is expensive (hours), the *exploitation* is cheap (seconds).
+Amortise the search and the attack is practical.
+
+The "no timing primitive" point is what makes it a mobile attack. Android had already
+restricted `clflush` and high-resolution timers in the browser; templating needs
+neither. It needs only the ability to touch memory in a controlled order — which is
+what a JIT or a native app can do.
+
+The Android-specific wrinkle: the OS *defragments* and *migrates* pages (compaction,
+KSM). So a template found at time T may not hold at time T+1. Drammer's answer was to
+use **huge pages** and to re-verify, which is a nice illustration that the attack is
+a system-level engineering problem, not just a physics demo.
+
+The policy lesson: Android's defences at the time were aimed at *timers* and
+*cache flushing*, because those were the primitives the x86 attacks used. Removing
+them did not remove the attack, because the attack never fundamentally needed them.
+That is a recurring failure mode and worth naming: **defending against the previous
+paper's technique rather than the mechanism.**
+:::
+
+## Rowhammer.js: From the Browser {.smaller}
+
+The question was whether this needs native code. It does not.
+
+::: {.fragment}
+The obstacles, and the answers:
+
+| Problem | Answer |
+|---|---|
+| JavaScript cannot `clflush` | use **eviction sets** — access enough lines to force the target out of cache |
+| JS cannot read physical addresses | **templating** again |
+| the JIT reorders your loop | write the loop so the optimiser *keeps* the accesses |
+:::
+
+::: {.fragment}
+Rowhammer.js (DIMVA 2016) triggered flips **inside a browser tab**. The attack had
+become a web page.
+:::
+
+::: {.notes}
+This is the "assume nothing" slide. Each row of the table is a removed assumption:
+
+- **`clflush` is not needed.** The attack needs the lines to be *evicted* between
+  hammer iterations, not flushed. Eviction by capacity pressure works fine — you just
+  touch a large buffer. That is a standard cache-side-channel primitive and it was
+  already well known from the cache attack literature.
+- **Physical addresses are not needed** — templating again.
+- **The JIT is an obstacle, not a defence.** A sufficiently determined author shapes
+  the code so the optimiser preserves the memory order. The paper's contribution
+  includes working *with* the optimiser.
+
+The conceptual point to land: the security community had been treating "rowhammer
+needs native code and cache flush instructions" as a *mitigating factor*. Both were
+incidental. That pattern — mistaking an implementation detail of the first exploit
+for a fundamental requirement — recurs in every attack family in this course.
+
+The browser vendors' response was to reduce timer resolution, which is exactly the
+"defend against the previous paper" failure mode named on the last slide. It bought
+time; it did not remove the mechanism.
+:::
+
+## Flip Feng Shui: Making the Flip Deterministic {.smaller}
+
+The hard part of Rowhammer is *aiming*. FFS removes the aiming problem entirely.
+
+1. **Memory deduplication** (KSM) merges identical pages across VMs into one physical
+  page — attacker's and victim's.
+- The attacker now **knows the contents** of the shared page, because it wrote them.
+- Hammer until **one specific bit** flips, and verify by reading the shared page.
+- The victim's view of that page changes too.
+
+::: {.fragment}
+Flip a bit in a **public key**, and the attacker now holds the private key for the
+*wrong* key the victim is using. **Deterministic, and it breaks RSA-2048 in practice
+rather than in theory.**
+:::
+
+::: {.notes}
+This is the cleverest attack in the deck and the one to spend time on, because the
+insight is not about DRAM at all — it is about **deduplication creating an oracle**.
+
+The chain, spelled out:
+1. KSM (or any memory dedup, e.g. VMware's page sharing) merges identical pages.
+- The attacker allocates a page with known contents — say a public key it generates
+  itself — and gets it deduplicated against the victim's identical page.
+- Now attacker and victim share *physical* memory. The attacker knows every bit.
+- The attacker hammers and **reads the shared page to check** whether the specific bit
+  it wanted has flipped. This is the oracle: no guessing, no scanning, direct
+  feedback.
+- When the flip lands, the victim's public key has changed — and the attacker knows
+  the new value, because it can read it.
+
+The cryptographic payoff is the beautiful part. If the victim's *public* key has a
+flipped bit, the corresponding private key is no longer the one the victim holds. The
+attacker can now compute the private key for the *modified* public key, because the
+modification is a small, known, structured change. The victim signs with a private key
+that no longer matches the public key anyone trusts — and the attacker can produce
+signatures that verify against the corrupted public key.
+
+Say the general lesson: **the most dangerous primitive is not a flip, it is a flip
+you can verify.** FFS turns Rowhammer from a probabilistic attack into a deterministic
+one by finding an oracle. Any future oracle is a future FFS.
+
+The defence is also instructive: **disable deduplication across trust boundaries.**
+Cheap, effective, and it removes an unrelated performance feature. That is why KSM is
+now off by default in most cloud images.
+:::
+
+## RAMBleed: Turning It Into a Read {.smaller}
+
+Everything so far is integrity. RAMBleed asks a different question.
+
+> What if the *probability* of a flip depends on the **value of the neighbouring
+> bits**?
+
+::: {.fragment}
+It does. Hammer a victim row whose neighbours hold known data, and the flip rate on
+the victim changes depending on what the victim holds.
+
+**Measure the flip rate → learn the victim's bits.**
+:::
+
+::: {.fragment}
+A **confidentiality** attack built on a fault primitive. No exploit, no privilege
+escalation, no crash. Just a very slow, very reliable read.
+:::
+
+::: {.notes}
+This is the slide that changes the shape of the whole field, and it is worth a full
+two minutes.
+
+The mechanism, carefully: the disturbance a cell experiences depends on the *state* of
+its neighbours, because the coupling is between stored charges, not just between
+wires. A victim cell holding a 1 next to neighbours holding 1s has a different margin
+than one next to 0s. So the flip probability is *value-dependent*, which means an
+attacker who controls the neighbours (a row it owns) and observes whether the victim
+flips learns something about the victim's contents.
+
+The experiment, in the paper's terms: put known data in the aggressor rows, hammer,
+and check whether *your own* row flipped. Repeat with different aggressor patterns.
+The flip rate is a function of the victim's bits.
+
+Performance: about **3–4 bits per second**. That sounds useless, and the paper's
+argument is that it is not — because the thing being read is a **cryptographic key**
+or a **page table**, and those do not need high bandwidth. A 2,048-bit RSA key at 4
+bits/s is about 8 minutes.
+
+The conceptual reframing, and this is the sentence: **Rowhammer was filed under
+"integrity" for five years, and it was always also a confidentiality attack.** The
+field's taxonomy had a hole in it.
+
+Also worth noting: RAMBleed works *without* a bug, *without* privilege, and *without*
+crashing the machine — so none of the usual detection signals fire. It is the stealthiest
+attack in the deck.
+:::
+
+## Throwhammer: From the Network {.smaller}
+
+The attacker never runs code on the victim. It **sends packets**.
+
+::: {.fragment}
+RDMA lets a remote host write directly into a victim's memory buffers with **no CPU
+involvement** — so the victim cannot rate-limit, shape, or even observe the traffic.
+The network card is generating the DRAM accesses.
+:::
+
+::: {.fragment}
+Result: **code execution on a remote key-value store**, from a different machine,
+using only network traffic.
+:::
+
+::: {.notes}
+Throwhammer (USENIX ATC 2018) removes the assumption that the attacker must be a
+process on the machine. That assumption had been load-bearing for every defence
+proposal, because every defence assumed the memory controller could throttle a
+*local* misbehaving process.
+
+The RDMA detail is what makes it work: an RDMA write bypasses the remote CPU entirely.
+The NIC DMAs into memory, so the access pattern is generated by the network card, and
+the target's OS never sees a suspicious process. It sees a network interrupt.
+
+The defence the authors propose is also the interesting part: **isolate network
+buffers physically.** If the buffers an attacker can reach via RDMA are in a known
+region of physical memory, you can ensure they are never adjacent to anything
+sensitive — or you can hammer-monitor only that region. That is a *placement* defence,
+which is a different category from the counting defences in Part IV, and it is
+underrated.
+
+Nethammer (2018) is the companion result: it does the same over an ordinary network
+stack, without RDMA, at lower rate. Mention it in one clause; the RDMA version is the
+sharp one.
+
+The general lesson: **"the attacker has local code execution" is a convenience, not a
+requirement.** This is the same lesson VMSCAPE teaches in the Spectre world, and it
+is the bridge to Deck B's question about who the attacker is.
+:::
+
+## ECC Is Not a Defence {.smaller}
+
+The intuition: ECC corrects single-bit errors, so a flip is harmless.
+
+::: {.fragment}
+Three problems with that:
+
+1. ECC **corrects** single-bit errors. It **detects** double-bit errors. Correcting
+   is not preventing — the flip still happened, and the attacker may still learn from
+   it.
+2. A hammer strong enough to flip **two bits in one codeword** produces an
+   **uncorrectable** error — a machine check, a crash, a boot loop.
+3. Rowhammer can flip **many** bits. ECCploit (S&P 2019) demonstrated exactly that.
+:::
+
+::: {.fragment}
+So ECC converts a silent integrity failure into a **loud denial of service** — and
+the loudness is itself an **oracle** that tells the attacker a flip landed.
+:::
+
+::: {.notes}
+The numbering in that list is a typo I want fixed before this ships — three problems,
+numbered 1, 2, 2. Watch for it in review.
+
+The ECC argument deserves care because it is where a lot of vendor reassurance comes
+from.
+
+The honest technical position:
+- ECC does raise the bar. A single flip is corrected silently and the system keeps
+  running. That is a real reduction in *exploitable* flips.
+- It does not lower the flip rate. The physics is unchanged; the cells are just as
+  weak.
+- **The error report is an oracle.** ECCploit's contribution is showing that you can
+  use the correction/detection signal to *learn* — you can tell whether a flip
+  happened and where, which is exactly the feedback FFS needed. ECC gives the attacker
+  what deduplication gave it in FFS.
+- **Double-bit errors are reachable.** ECCploit showed that with enough hammering you
+  can produce two flips in one codeword, which is uncorrectable and typically fatal.
+
+There is a deeper point about ECC and Rowhammer that is worth making: ECC was designed
+for *random, independent* errors — cosmic rays, which hit one cell at a time with low
+probability. Rowhammer is the opposite: a *correlated*, *targeted*, *repeatable*
+disturbance. Applying a defence designed for a different error model is a category
+error, and it is the same mistake as defending against the previous paper.
+
+Also: ECC costs bandwidth and capacity (12.5% overhead), so it is absent on exactly
+the cheap devices — phones, embedded boards, our Duo S — where the attack is easiest.
+:::
+
+## TRRespass: The Defence Became the Target {.smaller}
+
+DDR4 shipped with **TRR** — Target Row Refresh — in the DRAM itself. The DRAM watches
+for a row being hammered and refreshes its neighbours.
+
+::: {.fragment}
+TRRespass (S&P 2020) showed TRR is not a fix. It is a **filter** with a **maximum
+number of tracked rows** — and like any filter, it has a passband.
+:::
+
+::: {.fragment}
+Hammer **more rows than the tracker can hold**. The ones that fall out of the table
+are never refreshed, and they flip. The defence is defeated by **using more aggressors
+than it can count.**
+:::
+
+::: {.notes}
+This is the single most important slide in Part III for understanding the *pattern* of
+the field, so do not rush it.
+
+What TRR is: a per-bank or per-bank-group activation counter with a threshold. When a
+row exceeds the threshold, the DRAM refreshes its neighbours. It is implemented inside
+the DRAM, so the OS and the memory controller cannot disable it — which is why it was
+widely presented as the fix.
+
+Why it fails, in the paper's framing: TRR has a **finite number of tracked rows**
+(the paper reverse-engineered implementations with a handful of counters). If the
+attacker hammers more distinct rows than there are tracker entries, the tracker
+thrashes: each row's count gets evicted before it reaches the threshold, so **no row
+ever triggers a refresh**, and all of them accumulate disturbance.
+
+That is a beautiful and general failure: **the defence assumes a bounded number of
+aggressors, and the attacker chooses the number.** Any defence with a fixed-size table
+is vulnerable to the same argument. That is why "more entries" is not a fix — the
+attacker can always use more rows, because memory is large.
+
+The paper's methodology is also worth a sentence: they *black-box* reverse-engineered
+TRR by observing which accesses got delayed, without any documentation. That is the
+same "measure it" technique as the mapping attacks, applied to the defence itself.
+
+The lesson, stated for the room: **a mitigation whose parameters are secret is a
+mitigation whose parameters will be measured.** And a mitigation with a fixed budget
+is a mitigation with a known exhaustion point.
+
+Also note the naming: the paper is TRRespass (a pun on "TRR" + "respass"), sometimes
+written TRResponse in secondary sources. The S&P 2020 title is TRRespass.
+:::
+
+## Blacksmith: Hammering as Signal Processing {.smaller}
+
+If TRR is a filter, stop trying to beat it with **rate** and start matching its
+**shape**.
+
+::: {.fragment}
+Blacksmith (S&P 2022) treats the hammer pattern as a **signal** and asks: what
+waveform delivers the most disturbance *per activation*, so that non-uniform,
+non-repeating patterns stay under the threshold while still flipping bits?
+:::
+
+::: {.fragment}
+Non-uniform patterns mean the naive counter — "N activates of one row" — never fires.
+The attack is **shaped to fit between the defence's parameters**.
+:::
+
+::: {.notes}
+Blacksmith is the maturation of the field: the attacker stops brute-forcing and starts
+*designing*.
+
+The signal-processing framing: a conventional hammer is a square wave — alternate
+rows, perfectly periodic. TRR is tuned to detect that. Blacksmith asks what the
+DRAM's actual frequency response looks like (some access patterns disturb more per
+activation than others, because of how the row buffer and the sense amplifiers behave), and
+then constructs a pattern that maximises disturbance while looking nothing like a
+hammer.
+
+The result is a set of patterns that are **non-uniform and non-repeating**, so:
+- they defeat counters that look for a threshold on one row, and
+- they defeat detectors that look for a periodic signature.
+
+This is the slide where the deck's earlier claim pays off: **every mitigation is an
+answer to "who counts, and what do they do at the threshold?"** Blacksmith's answer is
+to never reach the threshold and still flip the bit — which means the counter is
+counting the wrong thing.
+
+The general principle, worth stating explicitly: **when a defence is a detector, the
+attacker's job becomes making the attack look like the traffic the detector was tuned
+to ignore.** That is true of Rowhammer, of cache side channels, and of intrusion
+detection generally.
+
+Blacksmith's authors also released the patterns publicly, which is why the follow-up
+work (including the DDR5 and ZenHammer results) could build on them.
+:::
+
+## Half-Double and ZenHammer: The Model Keeps Breaking {.smaller}
+
+**Half-Double (USENIX Security 2022).** Distance 2 works, because the row in between
+is *itself* disturbed and **re-transmits** the disturbance. Protect distance 1 and you
+have protected nothing.
+
+::: {.fragment}
+**ZenHammer (USENIX Security 2024).** Rowhammer on AMD Zen, on DDR4 and DDR5. The
+mapping is different, the refresh policy is different, and the attack still works —
+because the *physics* did not change when the platform did.
+:::
+
+::: {.fragment}
+Ten years, two process generations, three DRAM standards, and the same capacitor.
+:::
+
+::: {.notes}
+These two slides could be one, and in a shorter version of this lecture they should
+be. Keep them together because they make the same point from two directions: the
+*model* breaks, and the *platform* changes, and neither stops the attack.
+
+Half-Double's mechanism is the more interesting one and deserves the sentence in the
+slide. The name is the mechanism: hammer row N and row N+2 (the "double"), and row
+N+1 — the "half" — acts as a *bridge*, because it is itself disturbed by both
+neighbours and its own disturbance couples onward. The falloff with distance is
+therefore not monotonic in the way the 2014 model assumed.
+
+Consequence for defences: **guard rows do not work.** An early mitigation idea was to
+keep sensitive data at distance ≥2 from anything the attacker can allocate. Half-Double
+removes that.
+
+ZenHammer's contribution is coverage and methodology: AMD's platforms had been less
+studied than Intel's, and DDR5 was new. The paper shows the attack on both, and — more
+usefully for the field — demonstrates the *methodology* transfers: you redo the mapping
+reverse-engineering, you redo the template search, and the attack works. There is no
+platform on which "we are not Intel" is a defence.
+
+The closing line is the thesis of the part. Say it slowly.
+:::
+
+## The GPU: Same Physics, No Adults {.smaller}
+
+GDDRHammer and GPUBreach (both IEEE S&P 2026) extend Rowhammer to GPU memory.
+
+::: {.fragment}
+The reasons it is *worse* there:
+
+- GPUs have **no ECC** on consumer parts, and no ECC on many datacentre parts.
+- There is **no OS** between the attacker and the memory — a shader can issue
+  arbitrary accesses, and there is no page-fault machinery to interfere.
+- GPU memory is **shared between tenants** in ML serving, with far weaker isolation
+  than CPU memory.
+:::
+
+::: {.fragment}
+GDDRHammer's contribution is the cross-component case: hammer **GPU** memory to
+disturb **CPU** memory. The boundary you thought was a boundary is a bus.
+:::
+
+::: {.notes}
+The newest material in the deck, and the reason it is worth including even though the
+papers are recent: it is the clearest demonstration that Rowhammer is a property of
+**DRAM**, not of **CPUs**.
+
+Why GPUs are a softer target:
+- **No ECC** on consumer cards, and often on datacentre cards. ECC on GPUs is a
+  premium feature, and it costs bandwidth.
+- **No OS mediation.** A shader issues loads and stores directly. There is no kernel
+  to throttle, no page fault to catch a bad access, and no per-process accounting.
+  The GPU driver's isolation is much thinner than an OS's.
+- **Multi-tenant sharing.** MIG and MIG-like partitioning share memory controllers and
+  DRAM across tenants, and the isolation is weaker than the CPU side.
+
+The cross-component result (GDDRHammer) is the conceptually important one: GPU and CPU
+memory are often on the same board, close together, and the disturbance does not
+respect the component boundary. So "keep sensitive data on the CPU and do ML on the
+GPU" is not a separation.
+
+GPUBreach's contribution is the exploit side: turning flips into privilege escalation
+on the GPU itself, which matters because GPU privilege is increasingly the privilege
+that controls the ML pipeline.
+
+Be honest about recency: these are 2026 papers, the details are still being digested,
+and the deck should present the *direction* rather than the specifics. That is a
+reasonable thing to say in a lecture.
+:::
+
+## What Part III Established {.smaller}
+
+Every assumption the 2014 model rested on has been removed:
+
+| Assumption | Removed by |
+|---|---|
+| the attacker runs native code on the machine | Rowhammer.js, Throwhammer |
+| the attacker needs a timer | Drammer, Rowhammer.js |
+| the attacker needs physical addresses | Drammer |
+| the flip must be random | Flip Feng Shui |
+| it is only an integrity attack | RAMBleed |
+| the defence counts activates | RowPress, Blacksmith |
+| distance 1 is enough | Half-Double |
+| ECC prevents it | ECCploit |
+| "we are not x86" | ZenHammer, GDDRHammer |
+
+::: {.fragment}
+Read the table as a list of **things people said were protections**, and notice that
+none of them were.
+:::
+
+::: {.notes}
+This is the summary slide for Part III, and it is the one to photograph.
+
+The right-hand column is a list of assumptions, and the left column is the paper that
+killed each one. The pattern is consistent and worth naming: **each "protection" was
+an incidental property of the first exploit, not a requirement of the mechanism.**
+
+That is the transferable lesson. When you read a new attack paper, ask what
+*incidental* properties the demo had, and which of them are actually load-bearing. The
+field's history is a long list of people getting that wrong.
+
+The table also sets up Part IV: if every assumption is removable, what is left to
+defend? The answer is "the counting", and Part IV is about who does it.
+
+Bridge: notice that the last row is not a technical property at all. "We are not x86"
+is a *belief*, and it was wrong. The next part asks whether the remaining defences are
+beliefs too.
+:::

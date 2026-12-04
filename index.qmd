@@ -81,3 +81,11 @@ CS 4250 — Computer Architecture.
 
 - [Picking a Board](picking-a-board/index.qmd) — from a dime to a datacenter: what a
   price buys, why a dev board is advertising, and why the Pi costs $200.
+
+## Rowhammer
+
+- [Rowhammer](hardware-attack-slides/index.qmd) —
+  a program writing an address it owns, and a row it never addressed losing a bit.
+  How DRAM works from the command bus up, the coupling that makes it happen, the
+  attack family that grew out of it, and why none of the fixes close it.
+
