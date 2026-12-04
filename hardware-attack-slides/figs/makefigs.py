@@ -16,7 +16,8 @@ Body figures:
   fig-row.svg         what a "row" physically is, and why adjacency is geometric
   fig-rowbuffer.svg   a row hit vs a row conflict, and why the attack needs the latter
   fig-hierarchy.svg   channel -> rank -> chip -> bank -> subarray -> row
-  fig-refresh.svg     the 64 ms deadline, and the arithmetic that does not add up
+  fig-refresh.svg     the 64 ms deadline: sag, full restore, sag again
+  fig-refresh-flip.svg  the same window, but the sag is sampled past the decision point
   fig-coupling.svg    mechanism one: charge coupled between parallel wordlines
   fig-trapping.svg    mechanism two: charge trapped in the gate oxide
   fig-trh.svg         the threshold is a distribution, and the attack targets its tail
@@ -322,7 +323,7 @@ def cell_bar(x, y, lvl, highlight=None):
 
 # ------------------------------------------------------------------ fig-cell
 def fig_cell():
-    w, h = 940, 440
+    w, h = 940, 460
     b = []
     b.append(L(90, 96, 850, 96))
     b.append(T(74, 101, "WL", 15, "end", INK, bold=True))
@@ -352,23 +353,29 @@ def fig_cell():
     b.append(T(776, 254, "the bit is this charge", 13, fill=GRAY))
     b.append(T(776, 276, "a few tens of fC", 13, fill=ACCENT))
 
-    b.append(T(470, 400, "The bit is not a logic level. It is an amount of charge, "
+    # The takeaway sits below the bitline, not on it: at y=400 the baseline
+    # landed on the BL rail at y=392 and the wire struck through the words.
+    b.append(T(470, 430, "The bit is not a logic level. It is an amount of charge, "
                          "and it is small.", 14, "middle", DARK, bold=True))
     return wrap(w, h, "\n".join(b))
 
 
 # ------------------------------------------------------------------- fig-row
 def fig_row():
-    w, h = 940, 470
+    # 940x400 rather than 940x470: the slide that uses this figure also carries
+    # three paragraphs of prose, and at the old height the last one ran off the
+    # bottom of the slide. Tighter row pitch and margins buy back 70px of canvas
+    # so the figure can be displayed smaller without shrinking its labels.
+    w, h = 940, 400
     b = []
     x0, x1 = 90, 880
     rows = 9
-    y0, dy = 70, 34
+    y0, dy = 56, 30
     for i in range(0, 15):
         x = 150 + i * 50
-        b.append(L(x, y0 - 8, x, y0 + (rows - 1) * dy + 30, MID, 1.2, op=0.55))
+        b.append(L(x, y0 - 8, x, y0 + (rows - 1) * dy + 26, MID, 1.2, op=0.55))
     for r in range(rows):
-        y = y0 + r * 34
+        y = y0 + r * dy
         if r == 3:
             b.append(L(x0, y, x1, y, INK, 4))
         elif r == 2:
@@ -377,23 +384,23 @@ def fig_row():
             b.append(L(x0, y, x1, y, RED, 2, dash="7 5"))
         else:
             b.append(L(x0, y, x1, y, MID, 1.6, op=0.7))
-    b.append(T(x0 - 14, y0 + 3 * 34 + 5, "WL n", 14, "end", INK, bold=True))
-    b.append(T(x0 - 14, y0 + 2 * 34 + 5, "WL n\u22121", 13, "end", RED))
-    b.append(T(x0 + 8, y0 + 4 * 34 - 6, "WL n+1", 13, fill=RED))
+    b.append(T(x0 - 14, y0 + 3 * dy + 5, "WL n", 14, "end", INK, bold=True))
+    b.append(T(x0 - 14, y0 + 2 * dy + 5, "WL n\u22121", 13, "end", RED))
+    b.append(T(x0 + 8, y0 + 4 * dy - 6, "WL n+1", 13, fill=RED))
 
-    b.append(T(470, 44, "adjacent rows are long parallel conductors, a few tens of nm apart",
+    b.append(T(470, 30, "adjacent rows are long parallel conductors, a few tens of nm apart",
                15, "middle", DARK, bold=True))
 
-    b.append(L(x1 + 6, y0 + 2 * 34, x1 + 6, y0 + 3 * 34, GRAY, 1.5))
-    b.append(L(x1 + 6, y0 + 2 * 34, x1 + 16, y0 + 2 * 34, GRAY, 1.5))
-    b.append(L(x1 + 6, y0 + 3 * 34, x1 + 16, y0 + 3 * 34, GRAY, 1.5))
-    b.append(T(x1 + 22, y0 + 2 * 34 + 20, "pitch", 12, fill=GRAY))
-    b.append(T(x1 + 22, y0 + 2 * 34 + 36, "\u2248 40 nm", 12, fill=GRAY))
+    b.append(L(x1 + 6, y0 + 2 * dy, x1 + 6, y0 + 3 * dy, GRAY, 1.5))
+    b.append(L(x1 + 6, y0 + 2 * dy, x1 + 16, y0 + 2 * dy, GRAY, 1.5))
+    b.append(L(x1 + 6, y0 + 3 * dy, x1 + 16, y0 + 3 * dy, GRAY, 1.5))
+    b.append(T(x1 + 22, y0 + 2 * dy + 14, "pitch", 12, fill=GRAY))
+    b.append(T(x1 + 22, y0 + 2 * dy + 30, "\u2248 40 nm", 12, fill=GRAY))
 
-    b.append(T(x0, y0 + rows * 34 + 34, "you own this row", 14, fill=INK, bold=True))
-    b.append(T(x0, y0 + rows * 34 + 56, "8,192 cells, one per column", 13, fill=GRAY))
-    b.append(T(x1, y0 + rows * 34 + 34, "these are the neighbours", 14, "end", RED, bold=True))
-    b.append(T(x1, y0 + rows * 34 + 56, "not in your page table at all", 13, "end", GRAY))
+    b.append(T(x0, y0 + rows * dy + 30, "you own this row", 14, fill=INK, bold=True))
+    b.append(T(x0, y0 + rows * dy + 52, "8,192 cells, one per column", 13, fill=GRAY))
+    b.append(T(x1, y0 + rows * dy + 30, "these are the neighbours", 14, "end", RED, bold=True))
+    b.append(T(x1, y0 + rows * dy + 52, "not in your page table at all", 13, "end", GRAY))
     return wrap(w, h, "\n".join(b))
 
 
@@ -469,6 +476,11 @@ def fig_hierarchy():
 def fig_refresh():
     """A cell's charge sagging across one 64 ms refresh window.
 
+    The restore comes all the way back to the reference level: a refresh is a
+    destructive read plus a write-back, so the cell ends up as fully charged as
+    a write would leave it. The window is a deadline, not a slow repair, and
+    nothing accumulates from one window to the next.
+
     Pure diagram: no prose baked in. The words belong on the slide, where they
     stay selectable and reflow with the layout.
     """
@@ -477,12 +489,12 @@ def fig_refresh():
     x0, x1 = 110, 830
     y_axis = 252
     y_full = 92          # a freshly written 1
-    y_thresh = 200       # the decision threshold
+    y_thresh = 200       # the sense amp's decision point
     y_sag = 182          # just before refresh -- close, but not across
     xr = x0 + (x1 - x0) * 0.72      # refresh lands here
-    y_after = y_full + 16           # restored, but not to where it started
+    sag = y_sag - y_full            # how far the cell falls in one window
 
-    # the reference level: what "fully charged" looked like
+    # the reference level: what "fully charged" looks like
     b.append(L(x0, y_full, x1, y_full, MID, 1.2, dash="3 5"))
 
     # the window
@@ -492,26 +504,73 @@ def fig_refresh():
     b.append(T(x0, y_axis + 26, "0", 12, "middle", GRAY))
     b.append(T(x1, y_axis + 26, "64 ms", 12, "middle", GRAY))
 
-    # the decision threshold
+    # the decision point
     b.append(L(x0, y_thresh, x1, y_thresh, ACCENT, 1.8, dash="6 4"))
-    b.append(T(x1 + 12, y_thresh + 4, "threshold", 12, fill=ACCENT))
+    b.append(T(x1 + 12, y_thresh + 4, "decision point", 12, fill=ACCENT))
 
-    # the charge: written full, leaking across the window, restored short
+    # the charge: written full, leaking across the window, restored to full
     b.append(P("M %d %d L %d %d" % (x0, y_full, xr, y_sag), "none", INK, 3))
-    b.append(L(xr, y_sag, xr, y_after, GREEN, 3))              # the restore
-    b.append(P("M %d %d L %d %d" % (xr, y_after, x1, y_after + 74),
+    b.append(L(xr, y_sag, xr, y_full, GREEN, 3))               # the restore
+    # and it starts again, at the same rate, into the next window
+    b.append(P("M %d %d L %d %d" % (xr, y_full, x1,
+                                    y_full + sag * (x1 - xr) / (xr - x0)),
                "none", INK, 3))
 
     # refresh marker
     b.append(L(xr, y_axis, xr, y_sag - 10, GREEN, 1.4, dash="5 4"))
-    b.append(T(xr, y_sag - 20, "refresh", 12, "middle", GREEN, bold=True))
+    b.append(T(xr + 8, y_full - 14, "refresh", 12, "start", GREEN, bold=True))
 
-    # the deficit: the restore lands below where the cell started
-    b.append(L(xr + 26, y_full, xr + 26, y_after, RED, 2))
-    b.append(L(xr + 20, y_full, xr + 32, y_full, RED, 2))
-    b.append(L(xr + 20, y_after, xr + 32, y_after, RED, 2))
-    b.append(T(xr + 42, (y_full + y_after) / 2 + 5, "not all the way back",
+    b.append(T(x0, 44, "stored charge", 13, fill=INK, bold=True))
+    return wrap(w, h, "\n".join(b))
+
+
+# --------------------------------------------------------- fig-refresh-flip
+def fig_refresh_flip():
+    """The same window, with the cell already past the decision point.
+
+    The sense amp samples the sagging cell, decides 0, and writes a 0 back:
+    refresh does not repair the cell, it commits whatever it read. Same axes as
+    fig-refresh so the pair reads as one story.
+    """
+    w, h = 940, 300
+    b = []
+    x0, x1 = 110, 830
+    y_axis = 252
+    y_full = 92          # a freshly written 1
+    y_thresh = 190       # the sense amp's decision point
+    y_res = 224          # what is left in the cell when refresh samples it
+    y_zero = 238         # the 0 level: no charge at all
+    xr = x0 + (x1 - x0) * 0.72
+    x_cross = x0 + (y_thresh - y_full) * (xr - x0) / (y_res - y_full)
+
+    # the reference level
+    b.append(L(x0, y_full, x1, y_full, MID, 1.2, dash="3 5"))
+
+    # the window
+    b.append(L(x0, y_axis, x1, y_axis, INK, 2))
+    b.append(L(x0, y_axis - 6, x0, y_axis + 6, INK, 1.6))
+    b.append(L(x1, y_axis - 6, x1, y_axis + 6, INK, 1.6))
+    b.append(T(x0, y_axis + 26, "0", 12, "middle", GRAY))
+    b.append(T(x1, y_axis + 26, "64 ms", 12, "middle", GRAY))
+
+    # the decision point
+    b.append(L(x0, y_thresh, x1, y_thresh, ACCENT, 1.8, dash="6 4"))
+    b.append(T(x1 + 12, y_thresh + 4, "decision point", 12, fill=ACCENT))
+
+    # the charge: full, sagging past the decision point, sampled at refresh
+    b.append(P("M %d %d L %d %d" % (x0, y_full, xr, y_res), "none", INK, 3))
+    b.append(C(x_cross, y_thresh, 4.5, RED))
+    b.append(T(x_cross + 12, y_thresh - 14, "crossed before the sample",
                12, fill=RED, bold=True))
+
+    # the sense amp decides 0, and the write-back leaves the cell empty
+    b.append(L(xr, y_res, xr, y_zero, RED, 3))
+    b.append(L(xr, y_zero, x1, y_zero, RED, 3))
+    b.append(T(xr + 12, y_zero - 10, "written back as a 0", 12, fill=RED, bold=True))
+
+    # refresh marker
+    b.append(L(xr, y_axis, xr, y_res - 8, GREEN, 1.4, dash="5 4"))
+    b.append(T(xr, y_res - 18, "refresh", 12, "middle", GREEN, bold=True))
 
     b.append(T(x0, 44, "stored charge", 13, fill=INK, bold=True))
     return wrap(w, h, "\n".join(b))
@@ -557,12 +616,13 @@ def fig_coupling():
 
 # ------------------------------------------------------------- fig-trapping
 def fig_trapping():
-    w, h = 940, 440
+    w, h = 940, 400
     b = []
     b.append(R(90, 258, 760, 84, "#eef2f7", MID, 1.6, 4))
     b.append(T(112, 306, "silicon substrate", 13, fill=GRAY))
     b.append(R(250, 210, 440, 48, "#dbe6f3", INK, 2, 4))
-    b.append(T(470, 241, "gate oxide \u2014 a few nm of SiO\u2082", 13, "middle",
+    # label sits below the trapped-electron dots, not among them
+    b.append(T(470, 249, "gate oxide \u2014 a few nm of SiO\u2082", 13, "middle",
                INK, bold=True))
     b.append(R(250, 150, 440, 60, LIGHT, INK, 2, 4))
     b.append(T(470, 187, "gate \u2014 driven to VPP every activate", 13, "middle",
@@ -570,28 +630,22 @@ def fig_trapping():
     b.append(R(300, 258, 340, 24, "#dcf0e2", GREEN, 1.6, 4))
     b.append(T(470, 275, "channel", 12, "middle", GREEN, bold=True))
 
-    for x, y in [(306, 224), (356, 232), (416, 220), (470, 234),
-                 (528, 222), (588, 230), (642, 222)]:
+    for x, y in [(306, 220), (356, 228), (416, 216), (470, 230),
+                 (528, 218), (588, 226), (642, 218)]:
         b.append(C(x, y, 5, ACCENT))
-    b.append(T(680, 208, "electrons trapped", 12, fill=ACCENT, bold=True))
-    b.append(T(680, 226, "in the oxide", 12, fill=ACCENT))
+    b.append(T(702, 208, "electrons trapped", 12, fill=ACCENT, bold=True))
+    b.append(T(702, 226, "in the oxide", 12, fill=ACCENT))
 
     b.append(T(90, 78, "electrons trapped in the oxide shift Vth", 15,
                fill=ACCENT, bold=True))
     b.append(T(90, 102, "a shifted Vth means the transistor leaks more when it is "
                         "supposed to be off", 13, fill=DARK))
 
-    y3 = 372
-    for x, head, note in [
-        (90, "cumulative", "every activate adds"),
-        (330, "does not fully recover", "detrapping takes ms to s"),
-        (660, "not a point effect", "damage sits in the transistor"),
-    ]:
-        b.append(T(x, y3, head, 14, fill=RED, bold=True))
-        b.append(T(x, y3 + 22, note, 12, fill=GRAY))
-
-    b.append(T(90, y3 + 54, "This is the same hot-carrier damage that ages a "
-                            "transistor for a decade, on a schedule.", 14, fill=DARK, bold=True))
+    # The consequences of the mechanism (cumulative, does not recover, distance 2)
+    # are deliberately not here: they are the next slide's argument, and a figure
+    # that answers the question before it is asked steals the discussion.
+    b.append(T(90, 372, "This is the same hot-carrier damage that ages a "
+                        "transistor for a decade, on a schedule.", 14, fill=DARK, bold=True))
     return wrap(w, h, "\n".join(b))
 
 
@@ -740,6 +794,7 @@ FIGS = [
     ("fig-rowbuffer.svg", fig_rowbuffer),
     ("fig-hierarchy.svg", fig_hierarchy),
     ("fig-refresh.svg", fig_refresh),
+    ("fig-refresh-flip.svg", fig_refresh_flip),
     ("fig-coupling.svg", fig_coupling),
     ("fig-trapping.svg", fig_trapping),
     ("fig-trh.svg", fig_trh),

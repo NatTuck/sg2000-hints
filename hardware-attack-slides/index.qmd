@@ -250,7 +250,7 @@ Do not re-teach the 1T cell. Two minutes.
 
 ## What a Row Is {.smaller}
 
-![](figs/fig-row.svg){height=450px}
+![](figs/fig-row.svg){height=380px}
 
 A **row** is one wordline, and every cell it touches. In a modern device that is
 **8,192 or 16,384 cells** — one bit from each column.
@@ -358,16 +358,18 @@ rewritten at least once per **64 ms**.
 
 ::: {.fragment}
 That window is the deadline the attack races. The damage has to land **before**
-refresh repairs the cell — and the attacker gets the whole window to work in, not one
+refresh rewrites the cell — and the attacker gets the whole window to work in, not one
 row's turn at it.
 :::
 
 ::: {.notes}
 One job on this slide: refresh is the clock the attack is running against.
 
-The figure is the whole story. Charge starts full, leaks across the window, and is
-restored at refresh — but only back to the cell's own margin, which is slide 14's
-point, so do not over-explain it here.
+The figure is the whole story. Charge starts full, leaks across the window, and refresh
+puts it back to full — a refresh is a destructive read plus a write-back, so the cell
+ends up as charged as a write would leave it. Nothing accumulates here: the window is a
+deadline, not a slow repair. Do not over-explain it; slide 14 is the one that says why a
+deadline is enough for the attack.
 
 **If a student does the naive division.** They may compute 7.8 µs between refreshes,
 divide by tRC, and get ~156 activates — then object that Kim et al. needed 139,000.
@@ -383,45 +385,51 @@ it belongs in the answer rather than in the talk.
 
 ## Why Refresh Doesn't Save It {.smaller}
 
-Refresh rewrites the cell to **its own** margin — not to a full one. So the damage does
-not heal between windows; it carries forward.
+![](figs/fig-refresh-flip.svg){height=330px}
 
-- Refresh is issued in **bursts**, so the gaps between them are longer than the average.
-- A cell that is disturbed and then refreshed does not return to its original margin.
-- **139,000 is a tail statistic** — the weakest cell in the weakest module.
+Refresh is not a repair. It is a **destructive read** with a write-back: the sense amp
+decides what the cell holds and writes *that* back at full strength.
 
 ::: {.fragment}
-Which is the whole problem: refresh defends the *typical* cell, and the attack only
-needs **one** weak one.
+So the attack only has to win once, before a refresh samples the cell. Push the charge
+past the decision point and refresh **commits the flip** — the same circuit that was
+supposed to protect the cell writes the wrong bit back, at full strength.
 :::
 
 ::: {.notes}
-This slide closes the loop opened on the previous one: refresh is a real defence, and it
-still does not save you.
+This slide answers the objection the previous one invites: "but refresh rewrites the
+cell every 64 ms — doesn't that undo the damage?"
 
-Three points, and they are independent — any one of them would be enough to break the
-naive "refresh repairs everything" model:
+No, because refresh is a *read*. Every DRAM access is a destructive read plus a
+write-back: the sense amp compares the cell against the bitline reference and drives the
+bitline to the rail, which is what refills the capacitor. Refresh does exactly that; it
+just does not send the data anywhere. So refresh restores the value it **decided**, not
+the value that was written.
 
-1. **Burst refresh.** A `REF` command refreshes many rows at once and blocks the rank
-   for tRFC, hundreds of nanoseconds. So the average gap is not the spacing; an
-   attacker's burst can land entirely inside one long gap.
-2. **Accumulation.** A disturbed cell that is then refreshed does not necessarily
-   return to its original charge margin. If refresh restores "just enough", the next
-   window starts from a worse position.
-3. **It is a population.** 139,000 is the number that flipped *the weakest cell in the
-   weakest module*. Most cells need far more.
+Two consequences:
 
-That third point is the one students miss, and it is the bridge into Part II: the
-threshold is a distribution, and the attack targets its tail. Do not develop it here —
-Part II has a slide for it, and this is the setup, not the payoff.
+1. **An unsampled sag is harmless.** If the cell recovers on its own, nothing happened.
+   That is why 64 ms is a deadline rather than a slow repair, and why the window is the
+   thing the attack races.
+2. **A sampled sag is permanent.** If the charge is past the decision point when a
+   refresh reads it, the sense amp latches the wrong bit and writes it back at full
+   strength. The defence commits the flip. The same holds for any program read, because
+   every DRAM read is destructive.
 
-Be honest that the accounting is subtle, that published papers disagree about parts of
-it, and that this deck is giving the shape rather than the derivation. That honesty is
-worth more than a fake precision.
+If someone asks whether the attack can really reach the decision point inside one
+window: yes — ~1.28 M activates fit in 64 ms on one bank, and the weakest cells flip at
+~139,000. That arithmetic is an answer to a question, not a slide; leave it in the
+answer.
 
-Then land the line: **refresh is the only reason DRAM works at all, and it is also the
-thing standing between a disturbed cell and a flipped bit.** Every mitigation in Part IV
-is ultimately a modification of refresh or of the activate rate.
+And be careful not to claim that damage accumulates from one window to the next. For
+coupling it does not: the charge really is restored, every window, to the level a write
+would set. Accumulation is real but it is the *other* mechanism — trapped charge in the
+oxide, which refresh cannot touch — and Part II's two-mechanism table is where that
+lands. Do not preview it here.
+
+Land the line: **refresh is the only reason DRAM works at all, and it is also the thing
+that turns a sagging cell into a flipped bit.** Every mitigation in Part IV is a
+modification of refresh or of the activate rate.
 :::
 
 ## Address Mapping {.smaller}
@@ -545,7 +553,7 @@ the difference explains almost everything that came later.
 
 ::: {.fragment}
 The first one is fast and local. The second one is slow, cumulative, and **travels
-further** — which is why "just protect distance 1" was never going to be enough.
+further** — and that difference is the rest of Part II.
 :::
 
 ::: {.notes}
@@ -557,59 +565,16 @@ and the *proportions* depend on the device, the node, and the conditions. The 20
 paper proposed both; later work has argued about the split, and the field still does
 not have a clean answer.
 
-The table's last two rows are the ones with teeth:
+The table's last two rows are the ones with teeth — recovery (a field effect
+redistributes when you stop; physical damage does not) and temperature (cooling makes
+coupling worse, heating makes leakage worse). Do not develop them here: the next two
+slides take recovery and range apart, and they deserve their own minute.
 
-- **Recovery.** Capacitive coupling is a field effect: stop hammering and the charge
-  redistributes. Trapping is *physical damage to the oxide* — electrons in traps that
-  empty on a timescale of milliseconds to seconds. That is why a hammered region can
-  stay weak after the attack stops, and it is the basis for the "residue" attacks in
-  Part III.
-- **Temperature.** These point in opposite directions, which is a genuinely useful
-  diagnostic: cool the chip and coupling-driven flips get worse (higher threshold
-  voltage, less margin); heat it and leakage/trapping get worse (retention drops).
-
-The distance-2 range is the crucial consequence and it is why Half-Double (2022) was
-not a surprise to anyone who had read this table.
+One thing to say out loud while the table is up, because it is the honest version:
+coupling alone is a *weak* effect and would need absurd rates to flip anything.
+Trapping is what makes the attack practical. The next two slides are that argument.
 
 If you only have time for one slide in Part II, this is it.
-:::
-
-## Mechanism One: Coupling {.smaller}
-
-![](figs/fig-coupling.svg){height=430px}
-
-Wordlines are long parallel conductors. Driving one from 0 V to **VPP ≈ 3 V** couples
-charge onto its neighbours, and the neighbour is a floating capacitor trying to hold
-**tens of femtocoulombs**.
-
-::: {.fragment}
-The victim cell does not need to lose much. It needs to lose **enough that the sense
-amplifier latches the wrong way** — and its margin is already small by design, because
-small margin is what makes the cell small.
-:::
-
-::: {.notes}
-Draw the capacitor. Two parallel plates, the wordline and its neighbour, with the
-victim's access transistor hanging off the neighbour.
-
-The numbers that make it plausible:
-- Wordline-to-wordline capacitance in a modern array is on the order of a few
-  attofarads per cell pitch, and it is *shared* along the whole 8,192-cell line.
-- The victim's stored charge is ~10–50 fC. A coupled injection of even a few percent
-  of that, repeated, is enough to walk the cell voltage toward the decision threshold.
-
-The key insight is the last sentence: **the sense amplifier's margin is deliberately small.**
-Every process generation trades margin for density, so the amount of disturbance
-needed to flip a bit *decreases* as chips get better. This is the mechanism by which
-Moore's law made Rowhammer worse rather than better, and it is why the field never
-ran out of vulnerable parts.
-
-Analogy if it helps: a row of pendulums on a slightly springy beam. Push one, and the
-others wobble.
-
-Then the honest caveat: coupling alone is a *weak* effect and, by itself, would need
-absurd rates. It is the second mechanism that makes the attack practical. Which is
-the next slide.
 :::
 
 ## Mechanism Two: Trapping {.smaller}
@@ -624,12 +589,6 @@ voltage **Vth**.
 A shifted Vth means the transistor **leaks more when it is supposed to be off.**
 The victim's capacitor drains through its own access transistor, and the cell
 loses its bit *without anyone touching it*.
-:::
-
-::: {.fragment}
-Three consequences: it is **cumulative**, it does not fully recover, and it reaches
-**two rows away** — because the damage is in the *transistor*, and transistors are
-not point objects.
 :::
 
 ::: {.notes}
@@ -649,19 +608,54 @@ many activates → hot carriers → trapped charge in oxide → Vth shifts up
               → bit flips before the next refresh
 ```
 
-The distance-2 range comes from the fact that the trapped charge sits in the
-transistor and in the oxide/passivation between devices, and it can migrate along the
-wordline. That is the honest explanation for Half-Double, and it is why "guard rows at
-distance 1" (an early mitigation idea) was a bad bet.
-
-The "does not fully recover" point is what makes this the more sinister of the two.
-Detrapping takes milliseconds to seconds. A cell that has been hammered stays weak,
-which means an attack can leave the memory in a worse state than it found it — and it
-is the basis for attacks that hammer *once* and exploit *later*.
+Stop there. The two consequences — that it gets more *time* and more *distance* than
+coupling — are the next slide, and they deserve their own minute.
 
 Caveat for honesty: the exact split between coupling and trapping is still argued
 about in the literature, and it varies by node. Present it as "two mechanisms, both
 real, the balance is device-dependent".
+:::
+
+## What Trapping Buys the Attacker
+
+Two questions worth asking of any mechanism: **how much time does it get, and how far
+does it reach?**
+
+::: {.fragment}
+**More time?** Yes. Trapped charge outlives the refresh window — detrapping takes
+milliseconds to seconds — so damage **accumulates across windows**. The attack no
+longer has to finish inside 64 ms, and the memory stays weak after the hammering stops.
+:::
+
+::: {.fragment}
+**More distance?** Yes. The damage is in the **transistor** and the oxide around it,
+not in one cell's capacitor, so it reaches **two rows away**. Guarding distance 1 was
+never going to be enough.
+:::
+
+::: {.notes}
+This is the slide where the two mechanisms stop being a taxonomy and start predicting
+things. Two consequences, one each.
+
+**Time.** Coupling is undone by every refresh, so under coupling alone the attack must
+fit inside one 64 ms window — that is why the rate mattered and why "139,000 inside one
+window" was the 2014 headline. Trapping is not undone: electrons sit in oxide traps and
+empty over milliseconds to seconds. So the damage carries across windows, the required
+*rate* drops, and a hammered region is left weaker than it was found.
+
+That residue is what Part III's "hammer once, exploit later" attacks are built on, and
+it is why defences that count activates per window (TRR, PRFM, PRAC — Part IV) can be
+walked around. A rate limit is not a damage limit.
+
+**Distance.** Coupling is a field effect between two adjacent wordlines: distance 1,
+full stop. Trapping is physical damage in the transistor and in the oxide/passivation
+around it, and it migrates along the wordline, so row n+2 is reachable through the
+damage in row n+1. That is Half-Double (2022), and it is why "refresh the neighbours"
+mitigations that only cover distance 1 were a bad bet.
+
+Keep the caveat: the split between the two mechanisms is device- and node-dependent and
+still argued about. The two questions are the durable part — ask them of every result
+the rest of the deck presents.
 :::
 
 ## The Threshold Is a Distribution {.smaller}

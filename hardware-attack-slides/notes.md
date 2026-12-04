@@ -186,17 +186,26 @@ activates that fit in 7.8 µs  ≈ 156
 activates Kim et al. needed   ≈ 139,000
 ```
 
-Three things break the naive arithmetic, and the deck gives all three:
+The contradiction dissolves once the question is put correctly. 7.8 µs is the *average
+spacing between `REF` commands*, not the budget the attacker is working against. The
+attacker hammers continuously for the whole 64 ms window, so the budget is the ~1.3
+million opens that fit in it (the arithmetic above), not 156. And refresh genuinely
+does repair the charge — completely, every window, to the level a write would set.
+That is exactly why the window is a deadline rather than a slow repair.
 
-1. **Burst refresh.** `REF` refreshes many rows at once and blocks the rank for tRFC.
-   The 7.8 µs figure is an average, not a spacing, and a hammer burst can land inside
-   one long gap.
-2. **Accumulation.** A disturbed cell that is then refreshed does not necessarily
-   return to its original margin. If refresh restores "just enough", the next window
-   starts worse. This is why the effect is cumulative over 64 ms even when no single
-   gap is long enough.
-3. **It is a population.** 139,000 is the weakest cell in the weakest module. Most
-   cells need far more.
+Two things then make the deadline insufficient, and the deck gives both:
+
+1. **Refresh is a sampler, not a repair.** A refresh is a destructive read with a
+   write-back: the sense amp decides what the cell holds and refills it to that
+   decision. A sag that is never sampled is harmless. A sag that *is* sampled is
+   written back at full strength, so refresh commits the flip — and the same holds for
+   any program read, because every DRAM read is destructive.
+2. **It is a population.** 139,000 is the weakest cell in the weakest module. Most
+   cells need far more; the attack only needs one.
+
+Accumulation across windows is real, but it belongs to the *trapping* mechanism, not to
+coupling: the charge comes back, the oxide damage does not. Part II's two-mechanism
+table is where that lands. Do not claim it in Part I.
 
 **Honesty note for the lecturer.** The precise accounting is genuinely subtle, the
 papers do not all agree, and this deck gives the *shape* rather than a derivation.
@@ -272,6 +281,28 @@ Three consequences, and they are the ones that matter downstream:
 3. **Reaches distance 2** — the damage is in the *transistor*, and transistors are not
    point objects, and trapped charge can migrate along the wordline. This is the
    physical basis of Half-Double.
+
+### What the practical difference buys the attacker
+
+Two questions worth asking of any mechanism, and they are the durable ones:
+
+- **More time?** Coupling is undone by every refresh, so under coupling the attack must
+  fit inside one 64 ms window — that is why the rate mattered and why "139,000 inside one
+  window" was the 2014 headline. Trapping is not undone: detrapping takes milliseconds to
+  seconds, so damage accumulates across windows, the required *rate* drops, and a
+  hammered region is left weaker than it was found. That residue is what the "disturb
+  first, exploit later" attacks are built on, and it is why defences that count activates
+  per window (TRR, PRFM, PRAC) can be walked around. A rate limit is not a damage limit.
+- **More distance?** Coupling is distance 1 by construction: a field effect between two
+  adjacent wordlines. Trapping is physical damage in the transistor and the oxide around
+  it, and it migrates along the wordline, so row n+2 is reachable through the damage in
+  row n+1. That is Half-Double (2022), and it is why distance-1 guard rows were a bad
+  bet.
+
+Slide order in Part II: the comparison table, then trapping on its own, then these two
+questions, then the threshold distribution. **Coupling has no slide of its own** — it is
+taught in Part I ("What a Row Is") and in the opening animation, and the table is the
+reminder. Do not re-explain it.
 
 ### The threshold is a distribution
 

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="300" viewBox="0 0 940 300">
+<defs>
+<marker id="a1a4f8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1a4f8b"/></marker>
+<marker id="ac2410c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#c2410c"/></marker>
+<marker id="ab91c1c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b91c1c"/></marker>
+<marker id="a15803d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#15803d"/></marker>
+<marker id="a6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6b7280"/></marker>
+<marker id="a12365f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#12365f"/></marker>
+<marker id="a8193a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8193a8"/></marker>
+</defs>
+
+
+<line x1="110.0" y1="92.0" x2="830.0" y2="92.0" stroke="#8193a8" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 5" opacity="1.00"/>
+<line x1="110.0" y1="252.0" x2="830.0" y2="252.0" stroke="#1a4f8b" stroke-width="2.0" stroke-linecap="round" opacity="1.00"/>
+<line x1="110.0" y1="246.0" x2="110.0" y2="258.0" stroke="#1a4f8b" stroke-width="1.6" stroke-linecap="round" opacity="1.00"/>
+<line x1="830.0" y1="246.0" x2="830.0" y2="258.0" stroke="#1a4f8b" stroke-width="1.6" stroke-linecap="round" opacity="1.00"/>
+<text x="110.0" y="278.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6b7280">0</text>
+<text x="830.0" y="278.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6b7280">64 ms</text>
+<line x1="110.0" y1="190.0" x2="830.0" y2="190.0" stroke="#c2410c" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="6 4" opacity="1.00"/>
+<text x="842.0" y="194.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#c2410c">decision point</text>
+<path d="M 110 92 L 628 224" fill="none" stroke="#1a4f8b" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round" opacity="1.00"/>
+<circle cx="494.9" cy="190.0" r="4.5" fill="#b91c1c" stroke="none" stroke-width="0.0"/>
+<text x="506.9" y="176.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#b91c1c" font-weight="700">crossed before the sample</text>
+<line x1="628.4" y1="224.0" x2="628.4" y2="238.0" stroke="#b91c1c" stroke-width="3.0" stroke-linecap="round" opacity="1.00"/>
+<line x1="628.4" y1="238.0" x2="830.0" y2="238.0" stroke="#b91c1c" stroke-width="3.0" stroke-linecap="round" opacity="1.00"/>
+<text x="640.4" y="228.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#b91c1c" font-weight="700">written back as a 0</text>
+<line x1="628.4" y1="252.0" x2="628.4" y2="216.0" stroke="#15803d" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="5 4" opacity="1.00"/>
+<text x="628.4" y="206.0" text-anchor="middle" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#15803d" font-weight="700">refresh</text>
+<text x="110.0" y="44.0" text-anchor="start" font-family="Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#1a4f8b" font-weight="700">stored charge</text></svg>
