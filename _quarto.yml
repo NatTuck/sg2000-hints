@@ -50,6 +50,9 @@ website:
       - text: Rowhammer
         menu:
           - hardware-attack-slides/index.qmd
+      - text: Compilers
+        menu:
+          - compiler-slides/index.qmd
   search: true
 
 format:

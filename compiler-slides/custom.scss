@@ -1,0 +1,528 @@
+/*-- scss:defaults --*/
+
+$presentation-heading-color: #1a4f8b;
+$presentation-heading-font-weight: 600;
+$link-color: #1a4f8b;
+$code-block-font-size: 0.78em;
+
+/*-- scss:rules --*/
+
+.reveal h1,
+.reveal h2 {
+  text-transform: none;
+}
+
+.reveal .slide-number {
+  color: #1a4f8b;
+}
+
+.reveal table {
+  font-size: 0.80em;
+}
+
+.reveal .footer {
+  font-size: 0.5em;
+  color: #666;
+}
+
+.reveal blockquote {
+  border-left: 4px solid #1a4f8b;
+  padding-left: 1em;
+  font-style: italic;
+}
+
+.reveal code {
+  /* keep register names and API names legible */
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- code size */
+
+/* slide 2 is nothing but the function, so it can carry the whole slide.
+   NB: $code-block-font-size lands on `pre`, so these ems multiply by 0.78. */
+.reveal pre.code-big code {
+  font-size: 1.5em;
+  line-height: 1.3;
+}
+
+/* C -> assembly translation slides: two columns of code, sized so that both
+   fit. */
+.reveal .translate pre {
+  margin: 0.3em 0;
+  box-shadow: none;
+}
+
+.reveal .translate pre code {
+  font-size: 0.60em;
+  line-height: 1.30;
+}
+
+/* Quarto caps a code block at 500px and scrolls the rest; the 16-line listing
+   is meant to be seen whole, so lift the cap on the translation slides. */
+.reveal .translate pre code {
+  max-height: none;
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------ template slots
+
+   Each slot of a template gets one colour, and the same colour marks that slot
+   in the C on the left and in the assembly on the right. The colour *is* the
+   template — there is no rule text on these slides.
+
+     blue    the function frame: name, arguments, result, ret
+     teal    loop init
+     amber   the test / the condition
+     purple  the body — the statement hole
+     pink    loop step
+     grey    skeleton: labels, jumps, braces, the join
+
+   The lines are pandoc's per-line <span>s, so nth-child counts source lines. */
+
+:root {
+  --slot-blue-bg: #cfe0f5;
+  --slot-blue-bar: #1a4f8b;
+  --slot-teal-bg: #c6ebdf;
+  --slot-teal-bar: #0f766e;
+  --slot-amber-bg: #fbe0b4;
+  --slot-amber-bar: #b45309;
+  --slot-purple-bg: #e2d7f7;
+  --slot-purple-bar: #6d28d9;
+  --slot-pink-bg: #f9cfe1;
+  --slot-pink-bar: #be185d;
+  --slot-grey-bg: #e2e7ee;
+  --slot-grey-bar: #94a3b8;
+}
+
+.reveal .translate code > span {
+  box-shadow: none;
+}
+
+/* the function template: frame, body, result */
+.reveal .fn-c code > span:nth-child(-n+3),
+.reveal .fn-c code > span:nth-child(n+14),
+.reveal .fn-asm code > span:nth-child(1),
+.reveal .fn-asm code > span:nth-child(n+15) {
+  background: var(--slot-blue-bg);
+  box-shadow: inset 4px 0 0 var(--slot-blue-bar);
+}
+
+.reveal .fn-c code > span:nth-child(n+4):nth-child(-n+12),
+.reveal .fn-asm code > span:nth-child(n+2):nth-child(-n+14) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+/* the loop template: init, test, body, step, skeleton */
+.reveal .loop-c code > span:nth-child(6),
+.reveal .loop-asm code > span:nth-child(3) {
+  background: var(--slot-teal-bg);
+  box-shadow: inset 4px 0 0 var(--slot-teal-bar);
+}
+
+.reveal .loop-c code > span:nth-child(7),
+.reveal .loop-asm code > span:nth-child(4),
+.reveal .loop-asm code > span:nth-child(5) {
+  background: var(--slot-amber-bg);
+  box-shadow: inset 4px 0 0 var(--slot-amber-bar);
+}
+
+.reveal .loop-c code > span:nth-child(n+9):nth-child(-n+11),
+.reveal .loop-asm code > span:nth-child(n+6):nth-child(-n+11) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+.reveal .loop-c code > span:nth-child(8),
+.reveal .loop-asm code > span:nth-child(12) {
+  background: var(--slot-pink-bg);
+  box-shadow: inset 4px 0 0 var(--slot-pink-bar);
+}
+
+.reveal .loop-c code > span:nth-child(12),
+.reveal .loop-asm code > span:nth-child(13),
+.reveal .loop-asm code > span:nth-child(14) {
+  background: var(--slot-grey-bg);
+  box-shadow: inset 4px 0 0 var(--slot-grey-bar);
+}
+
+/* the if template: condition, body, join */
+.reveal .if-c code > span:nth-child(9),
+.reveal .if-asm code > span:nth-child(9) {
+  background: var(--slot-amber-bg);
+  box-shadow: inset 4px 0 0 var(--slot-amber-bar);
+}
+
+.reveal .if-c code > span:nth-child(10),
+.reveal .if-asm code > span:nth-child(10) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+.reveal .if-c code > span:nth-child(11),
+.reveal .if-asm code > span:nth-child(11) {
+  background: var(--slot-grey-bg);
+  box-shadow: inset 4px 0 0 var(--slot-grey-bar);
+}
+
+/* =========================================================== the rest of it
+
+   Same trick as the template slides: a colour on a line, and the same colour
+   on the other side of the translation. The lines are pandoc's per-line
+   <span>s, so nth-child counts source lines — edit a listing and the numbers
+   below have to move with it.
+
+   Slot colours (Parts 0 and IV):   blue frame · teal init/control · amber
+   test · purple body · pink step · grey skeleton.
+
+   Value colours (Part II):         a blue · n teal · limit amber · i pink ·
+   count purple.  Same hues, different meaning; the only claim is that the
+   colours match. */
+
+/* --------------------------------------------------------------- sizes
+
+   NB: a class written on the code fence lands on the <pre> itself, so those
+   blocks are matched as `pre.o0`; a class written on a `:::` div wraps the
+   <pre>, so those are matched as `.rot-before pre`. Quarto also caps every
+   code block at 500px and scrolls the rest, which we do not want here. */
+
+.reveal pre.tile-c code,
+.reveal pre.seam-c code,
+.reveal pre.seam-asm code {
+  font-size: 0.90em;
+  max-height: none;
+  overflow: visible;
+}
+
+.reveal pre.ir-blocks code {
+  font-size: 0.95em;
+  line-height: 1.35;
+  max-height: none;
+  overflow: visible;
+}
+
+/* the wall of -O0: forty lines, so the type has to give way */
+.reveal pre.o0 code {
+  font-size: 0.55em;
+  line-height: 1.26;
+  max-height: none;
+  overflow: visible;
+}
+
+.reveal pre.o2 code {
+  font-size: 0.70em;
+  line-height: 1.28;
+  max-height: none;
+  overflow: visible;
+}
+
+.reveal .tile-rv pre code,
+.reveal .tile-x86 pre code,
+.reveal .branch-rv pre code,
+.reveal .branch-x86 pre code,
+.reveal .br-branch pre code,
+.reveal .br-value pre code,
+.reveal .cache-before pre code,
+.reveal .cache-after pre code,
+.reveal .alias-o2 pre code,
+.reveal .alias-no pre code,
+.reveal .rot-before pre code,
+.reveal .rot-after pre code {
+  font-size: 0.85em;
+  line-height: 1.30;
+  max-height: none;
+  overflow: visible;
+}
+
+/* the vector listing sits in a .translate column, so it must beat that rule */
+.reveal .translate .vec pre code {
+  font-size: 0.70em;
+  line-height: 1.30;
+  max-height: none;
+  overflow: visible;
+}
+
+/* ---------------------------------------------------- the seam listings */
+
+.reveal .seam-asm code > span:nth-child(2) {
+  background: var(--slot-blue-bg);
+  box-shadow: inset 4px 0 0 var(--slot-blue-bar);
+}
+
+/* ------------------------------------------- slide 10: same line, two tilings */
+
+.reveal .tile-c code > span:nth-child(3),
+.reveal .tile-rv code > span:nth-child(n+2):nth-child(-n+4),
+.reveal .tile-x86 code > span:nth-child(2) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+/* -------------------------------------- slide 11: same branch, two back ends */
+
+.reveal .branch-rv code > span:nth-child(1),
+.reveal .branch-rv code > span:nth-child(2),
+.reveal .branch-rv code > span:nth-child(3),
+.reveal .branch-rv code > span:nth-child(6),
+.reveal .branch-rv code > span:nth-child(7),
+.reveal .branch-x86 code > span:nth-child(1),
+.reveal .branch-x86 code > span:nth-child(5),
+.reveal .branch-x86 code > span:nth-child(7),
+.reveal .branch-x86 code > span:nth-child(8) {
+  background: var(--slot-grey-bg);
+  box-shadow: inset 4px 0 0 var(--slot-grey-bar);
+}
+
+.reveal .branch-rv code > span:nth-child(4),
+.reveal .branch-x86 code > span:nth-child(3),
+.reveal .branch-x86 code > span:nth-child(4) {
+  background: var(--slot-amber-bg);
+  box-shadow: inset 4px 0 0 var(--slot-amber-bar);
+}
+
+.reveal .branch-rv code > span:nth-child(5),
+.reveal .branch-x86 code > span:nth-child(2),
+.reveal .branch-x86 code > span:nth-child(6) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+/* ------------------------------------------------ slide 14: basic blocks */
+
+.reveal .ir-blocks code > span:nth-child(1),
+.reveal .ir-blocks code > span:nth-child(6) {
+  background: var(--slot-grey-bg);
+  box-shadow: inset 4px 0 0 var(--slot-grey-bar);
+}
+
+.reveal .ir-blocks code > span:nth-child(2),
+.reveal .ir-blocks code > span:nth-child(3) {
+  background: var(--slot-amber-bg);
+  box-shadow: inset 4px 0 0 var(--slot-amber-bar);
+}
+
+.reveal .ir-blocks code > span:nth-child(4) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+.reveal .ir-blocks code > span:nth-child(5) {
+  background: var(--slot-pink-bg);
+  box-shadow: inset 4px 0 0 var(--slot-pink-bar);
+}
+
+/* ------------------------------------------------ slide 15: loop rotation */
+
+.reveal .rot-before code > span:nth-child(1),
+.reveal .rot-before code > span:nth-child(2),
+.reveal .rot-before code > span:nth-child(12),
+.reveal .rot-after code > span:nth-child(1),
+.reveal .rot-after code > span:nth-child(2),
+.reveal .rot-after code > span:nth-child(13) {
+  background: var(--slot-grey-bg);
+  box-shadow: inset 4px 0 0 var(--slot-grey-bar);
+}
+
+.reveal .rot-before code > span:nth-child(n+3):nth-child(-n+7),
+.reveal .rot-after code > span:nth-child(n+3):nth-child(-n+7),
+.reveal .rot-after code > span:nth-child(11),
+.reveal .rot-after code > span:nth-child(12) {
+  background: var(--slot-amber-bg);
+  box-shadow: inset 4px 0 0 var(--slot-amber-bar);
+}
+
+.reveal .rot-before code > span:nth-child(8),
+.reveal .rot-before code > span:nth-child(9),
+.reveal .rot-after code > span:nth-child(8),
+.reveal .rot-after code > span:nth-child(9) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+.reveal .rot-before code > span:nth-child(10),
+.reveal .rot-before code > span:nth-child(11),
+.reveal .rot-after code > span:nth-child(10) {
+  background: var(--slot-pink-bg);
+  box-shadow: inset 4px 0 0 var(--slot-pink-bar);
+}
+
+/* --------------------------------------- slides 16, 17: where values live */
+
+.reveal .o0 code > span:nth-child(5),
+.reveal .o0 code > span:nth-child(17),
+.reveal .o0 code > span:nth-child(18),
+.reveal .o0 code > span:nth-child(19),
+.reveal .o2 code > span:nth-child(6),
+.reveal .o2 code > span:nth-child(7),
+.reveal .o2 code > span:nth-child(8),
+.reveal .o2 code > span:nth-child(11),
+.reveal .o2 code > span:nth-child(12),
+.reveal .o2 code > span:nth-child(16) {
+  background: var(--slot-blue-bg);
+  box-shadow: inset 4px 0 0 var(--slot-blue-bar);
+}
+
+.reveal .o0 code > span:nth-child(6),
+.reveal .o0 code > span:nth-child(8),
+.reveal .o0 code > span:nth-child(32),
+.reveal .o0 code > span:nth-child(34),
+.reveal .o2 code > span:nth-child(2),
+.reveal .o2 code > span:nth-child(3),
+.reveal .o2 code > span:nth-child(4),
+.reveal .o2 code > span:nth-child(5) {
+  background: var(--slot-teal-bg);
+  box-shadow: inset 4px 0 0 var(--slot-teal-bar);
+}
+
+.reveal .o0 code > span:nth-child(7),
+.reveal .o0 code > span:nth-child(9),
+.reveal .o0 code > span:nth-child(10),
+.reveal .o0 code > span:nth-child(20),
+.reveal .o0 code > span:nth-child(21),
+.reveal .o0 code > span:nth-child(22),
+.reveal .o0 code > span:nth-child(35),
+.reveal .o2 code > span:nth-child(13) {
+  background: var(--slot-amber-bg);
+  box-shadow: inset 4px 0 0 var(--slot-amber-bar);
+}
+
+.reveal .o0 code > span:nth-child(11),
+.reveal .o0 code > span:nth-child(23),
+.reveal .o0 code > span:nth-child(24),
+.reveal .o0 code > span:nth-child(25),
+.reveal .o0 code > span:nth-child(36),
+.reveal .o0 code > span:nth-child(37),
+.reveal .o2 code > span:nth-child(9),
+.reveal .o2 code > span:nth-child(14),
+.reveal .o2 code > span:nth-child(19) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+.reveal .o0 code > span:nth-child(12),
+.reveal .o0 code > span:nth-child(15),
+.reveal .o0 code > span:nth-child(16),
+.reveal .o0 code > span:nth-child(27),
+.reveal .o0 code > span:nth-child(28),
+.reveal .o0 code > span:nth-child(29),
+.reveal .o0 code > span:nth-child(31),
+.reveal .o0 code > span:nth-child(33) {
+  background: var(--slot-pink-bg);
+  box-shadow: inset 4px 0 0 var(--slot-pink-bar);
+}
+
+.reveal .o0 code > span:nth-child(1),
+.reveal .o0 code > span:nth-child(2),
+.reveal .o0 code > span:nth-child(3),
+.reveal .o0 code > span:nth-child(4),
+.reveal .o0 code > span:nth-child(13),
+.reveal .o0 code > span:nth-child(14),
+.reveal .o0 code > span:nth-child(26),
+.reveal .o0 code > span:nth-child(30),
+.reveal .o0 code > span:nth-child(38),
+.reveal .o0 code > span:nth-child(39),
+.reveal .o0 code > span:nth-child(40),
+.reveal .o2 code > span:nth-child(1),
+.reveal .o2 code > span:nth-child(10),
+.reveal .o2 code > span:nth-child(15),
+.reveal .o2 code > span:nth-child(17),
+.reveal .o2 code > span:nth-child(18),
+.reveal .o2 code > span:nth-child(20) {
+  background: var(--slot-grey-bg);
+  box-shadow: inset 4px 0 0 var(--slot-grey-bar);
+}
+
+/* ------------------------------------------- slide 20: the cache, reordered */
+
+.reveal .cache-before code > span:nth-child(3),
+.reveal .cache-before code > span:nth-child(4),
+.reveal .cache-after code > span:nth-child(3),
+.reveal .cache-after code > span:nth-child(4) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+/* ------------------------------------------ slide 22: the condition as value */
+
+.reveal .br-branch code > span:nth-child(1),
+.reveal .br-value code > span:nth-child(1) {
+  background: var(--slot-amber-bg);
+  box-shadow: inset 4px 0 0 var(--slot-amber-bar);
+}
+
+.reveal .br-branch code > span:nth-child(2),
+.reveal .br-value code > span:nth-child(2) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+.reveal .br-branch code > span:nth-child(3) {
+  background: var(--slot-grey-bg);
+  box-shadow: inset 4px 0 0 var(--slot-grey-bar);
+}
+
+/* ---------------------------------------------- slide 28: the vector loop */
+
+.reveal .vec code > span:nth-child(1),
+.reveal .vec code > span:nth-child(6),
+.reveal .vec code > span:nth-child(17),
+.reveal .vec code > span:nth-child(18),
+.reveal .vec code > span:nth-child(19) {
+  background: var(--slot-grey-bg);
+  box-shadow: inset 4px 0 0 var(--slot-grey-bar);
+}
+
+.reveal .vec code > span:nth-child(2),
+.reveal .vec code > span:nth-child(10),
+.reveal .vec code > span:nth-child(12) {
+  background: var(--slot-blue-bg);
+  box-shadow: inset 4px 0 0 var(--slot-blue-bar);
+}
+
+.reveal .vec code > span:nth-child(3),
+.reveal .vec code > span:nth-child(14),
+.reveal .vec code > span:nth-child(15) {
+  background: var(--slot-purple-bg);
+  box-shadow: inset 4px 0 0 var(--slot-purple-bar);
+}
+
+.reveal .vec code > span:nth-child(4),
+.reveal .vec code > span:nth-child(9),
+.reveal .vec code > span:nth-child(16) {
+  background: var(--slot-teal-bg);
+  box-shadow: inset 4px 0 0 var(--slot-teal-bar);
+}
+
+.reveal .vec code > span:nth-child(5),
+.reveal .vec code > span:nth-child(7),
+.reveal .vec code > span:nth-child(8),
+.reveal .vec code > span:nth-child(11) {
+  background: var(--slot-pink-bg);
+  box-shadow: inset 4px 0 0 var(--slot-pink-bar);
+}
+
+.reveal .vec code > span:nth-child(13) {
+  background: var(--slot-amber-bg);
+  box-shadow: inset 4px 0 0 var(--slot-amber-bar);
+}
+
+/* the two tables that carry a slide on their own */
+.reveal .big table {
+  font-size: 1.0em;
+}
+
+/* inline code: a quiet chip, not a link (the theme colours code spans blue) */
+.reveal p code,
+.reveal li code,
+.reveal td code,
+.reveal blockquote code {
+  color: #12365f;
+  background: #eef2f7;
+  padding: 0.04em 0.22em;
+  border-radius: 3px;
+}
+
+/* stacked listings on the seam slides need air between them */
+.reveal pre.seam-c {
+  margin-bottom: 0.6em;
+}

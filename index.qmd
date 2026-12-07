@@ -89,3 +89,10 @@ CS 4250 — Computer Architecture.
   How DRAM works from the command bus up, the coupling that makes it happen, the
   attack family that grew out of it, and why none of the fixes close it.
 
+## Compilers
+
+- [Compilers: From C to Instructions](compiler-slides/index.qmd) —
+  one C function taken from templates to tiling, register allocation, the
+  pipeline, the memory hierarchy, a vectorised loop, the two incompatible RVV
+  drafts, and the seams where C and the ISA disagree.
+

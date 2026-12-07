@@ -1,0 +1,1780 @@
+---
+title: "Compilers: From C to Instructions"
+subtitle: "How a compiler spends an instruction set"
+author: "CS 4250 — Computer Architecture"
+date: today
+format:
+  revealjs:
+    theme: [default, custom.scss]
+    slide-number: true
+    incremental: false
+    controls: true
+    progress: true
+    hash: true
+    center: false
+    code-line-numbers: true
+    chalkboard: true
+    footer: "CS 4250 · Compilers"
+    preview-links: auto
+    fig-align: center
+    width: 1280
+    height: 800
+    margin: 0.08
+---
+
+## One Function, Every Shape {.smaller}
+
+```{.c .code-big}
+int count_above(const int *a, int n, int limit)
+{
+    int count = 0;
+
+    for (int i = 0; i < n; i = i + 1) {
+        if (a[i] > limit) {
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+```
+
+::: {.notes}
+Read the function out loud, then ask what it does: it counts the elements of `a`
+that are greater than `limit`. Nothing more.
+
+The point of the slide is what is *missing*. There is no register, no address, no
+branch, no instruction anywhere on the left. The machine has an adder, a load, a
+register file, and branches; it has never heard of `for`, or `int`, or `count`.
+Every noun in that function has to be invented before the first instruction runs.
+That invention is the compiler.
+
+Name the mechanism plainly: **templates** (also called patterns or rules). A
+template has three parts, and it is worth making them explicit because students
+think "compiler" means "something clever":
+
+1. a shape of the syntax tree it matches — here, `for (init; test; step) body`;
+2. a piece of output with holes in it — the holes are the sub-expressions and the
+   sub-statements;
+3. a side condition saying when it is allowed to fire.
+
+Take the `for` loop, since they have all written a thousand of them. The template
+is:
+
+```
+    init
+.Ltop:  if !test goto .Lend
+        body
+        step
+        j .Ltop
+.Lend:
+```
+
+Four holes, one label pair, and it is correct for every `for` loop in C, whatever
+is inside it. That is the whole trick, and it is why a compiler is a few hundred
+of these rather than one enormous function.
+
+Ask which line on the slide is the hardest to translate, and let them argue. Two
+good answers. `a[i]` — because it is an *address computation* that C does not
+spell out: the multiply by `sizeof(int)` is invisible in the source. And `count` —
+because it is written inside an `if` and read after the loop, so it must survive
+across the whole loop; that is a register, or a stack slot, and choosing which is
+the register allocator's entire job.
+
+Say what is deliberately absent from this lecture's framing: no IR, no SSA, no
+optimiser, no instruction scheduling. Those come later. The templates come first,
+because until you can see the translation you cannot see what there is to improve.
+
+This function is small enough to translate by hand in ten minutes. The rest of the
+lecture is about why we do not want to, and what the program that does it looks
+like.
+:::
+
+## C on the Left, RISC-V on the Right {.smaller}
+
+:::: {.columns .translate}
+::: {.column width="40%"}
+```c
+int count_above(const int *a,
+                int n, int limit)
+{
+    int count = 0;
+
+    for (int i = 0;
+         i < n;
+         i = i + 1) {
+        if (a[i] > limit) {
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+```
+:::
+::: {.column width="56%"}
+```asm
+count_above:                   # a0=a, a1=n, a2=limit
+        li    t0, 0            # count = 0
+        li    t1, 0            # i = 0
+.Lfor:                         # for: test at the top
+        bge   t1, a1, .Ldone   # !(i < n) -> leave
+        slli  t2, t1, 2        # a[i]: offset = i*4
+        add   t2, a0, t2       # base + offset
+        lw    t2, 0(t2)        # load a[i]
+        ble   t2, a2, .Lskip   # !(a[i] > limit)
+        addi  t0, t0, 1        # count = count + 1
+.Lskip:                        # end of if
+        addi  t1, t1, 1        # i = i + 1
+        j     .Lfor            # and around again
+.Ldone:                        # end of for
+        mv    a0, t0           # return count
+        ret
+```
+:::
+::::
+
+::: {.notes}
+Walk it top to bottom, and name the template each time. Do not read the comments
+out loud — the comments are the point, so let them read.
+
+**No prologue.** Say this out loud before anyone asks. This is a leaf function
+that calls nothing, so `ra` need not be saved, and the template compiler happens
+to need no callee-saved register — `count` and `i` live in `t0` and `t1`, and
+`a`, `n`, `limit` are never overwritten, so they can stay in `a0`–`a2`. A real
+`-O0` compiler is not this lucky: it gives every local a stack slot and reloads it
+on every use, which is why `-O0` output runs to several times the instructions of
+`-O2` output. Show that on the board if there is time; it is the same templates,
+with one extra rule about where locals live.
+
+**`li` is not an instruction.** `li t0, 0` assembles to `addi t0, x0, 0`. `mv` is
+`addi`, `j` is `jal x0`, `ret` is `jalr x0, 0(ra)`. The assembler is a template
+engine too, one level down, and it is the same idea: a fixed expansion with holes.
+
+**`.Lfor` and the test at the top.** The step jumps back and the test runs again,
+so every iteration pays for two branches — the `j` and the `bge`. A compiler that
+knows what a loop *is* rotates it: test once before entering, then put the test at
+the bottom and fall through, and the `j` disappears. Same program, same
+instructions, one fewer branch per iteration. That is optimisation in one
+sentence: nothing new, just fewer trips through the templates.
+
+**`bge` is the negation of `<`.** There are two ways to write the test: branch
+*into* the body when the condition holds, or branch *past* it when it does not.
+The template picks the second, because that is the shape that nests: the body ends
+by falling through to whatever comes next, and the branch is the escape hatch. So
+`i < n` becomes `bge t1, a1, .Ldone`, and `a[i] > limit` becomes
+`ble t2, a2, .Lskip`. Point at the inversion; it is the thing beginners get wrong
+when they hand-translate.
+
+**`slli t2, t1, 2` exists because the ISA has no scaled index.** C says `a[i]`;
+the address is `a + i*4`, and the 4 is `sizeof(int)`, invisible in the source.
+x86 has a scaled addressing mode and gets this for free in the load. RISC-V does
+not, so the compiler must build the offset with a shift and an add before it can
+load — two extra instructions on every array access, forever, in every program.
+That is a real ISA trade, made deliberately, and it is part of why RISC-V code
+executes more arithmetic than x86 code for the same C.
+
+**`ble` is also a pseudo-instruction** — it assembles to `bge a2, t2`, the real
+branch with its operands swapped, because the ordering comparisons are only
+`blt`, `bge`, `bltu`, `bgeu`. `ble` and `bgt` are the assembler's convenience,
+not the ISA's. So the "inverted condition" is inverted twice: once by the
+template, once by the assembler.
+
+**Labels.** A real compiler emits `.L2`, `.L7`, `.L11` and never looks at them
+again. We used `.Lfor`, `.Lskip`, `.Ldone` because labels are arbitrary and these
+names make the template visible. Nothing in the output depends on the name.
+
+**`mv a0, t0` is the calling convention, which is a template too** — just one that
+is agreed on by every compiler rather than written by one. Return in `a0`,
+arguments in `a0`–`a7`, `sp` 16-byte aligned, `ra` for the return address. Break
+it and your function does not fail to compile; it fails to interoperate, which is
+worse.
+
+Every line above is correct, and that is the problem. The template has no idea
+that a loop is a loop, that the shift is loop-invariant, or that 32 values could
+be counted at once with the vector unit. Correct is the floor, not the goal.
+
+If someone asks how fast this is: twelve instructions in the function, and
+eight of them run for every element — `8n + 4`, plus one extra for each element
+above the limit. Ask them to predict what `-O2` does before you tell them. Good
+answer: rotate the loop (saves the `j`), strength-reduce the index to a pointer
+bump (saves the `slli`/`add` pair), and — on a machine with `Zbb` or vector
+support — stop branching per element entirely.
+:::
+
+## The Function Template {.smaller}
+
+:::: {.columns .translate}
+::: {.column width="40%"}
+::: {.fn-c}
+```c
+int count_above(const int *a,
+                int n, int limit)
+{
+    int count = 0;
+
+    for (int i = 0;
+         i < n;
+         i = i + 1) {
+        if (a[i] > limit) {
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+```
+:::
+:::
+::: {.column width="56%"}
+::: {.fn-asm}
+```asm
+count_above:                   # a0=a, a1=n, a2=limit
+        li    t0, 0            # count = 0
+        li    t1, 0            # i = 0
+.Lfor:                         # for: test at the top
+        bge   t1, a1, .Ldone   # !(i < n) -> leave
+        slli  t2, t1, 2        # a[i]: offset = i*4
+        add   t2, a0, t2       # base + offset
+        lw    t2, 0(t2)        # load a[i]
+        ble   t2, a2, .Lskip   # !(a[i] > limit)
+        addi  t0, t0, 1        # count = count + 1
+.Lskip:                        # end of if
+        addi  t1, t1, 1        # i = i + 1
+        j     .Lfor            # and around again
+.Ldone:                        # end of for
+        mv    a0, t0           # return count
+        ret
+```
+:::
+:::
+::::
+
+::: {.notes}
+Read the colours, because from here the colours are the template. **Blue is the
+frame**: the name, the arguments, the result, and the `ret`. **Purple is the
+body** — the hole.
+
+The blue parts are not in the C at all. The name is a symbol the linker resolves,
+the arguments arrive in `a0`–`a2` because the ABI says so, and the result leaves
+in `a0` for the same reason. None of that is written anywhere in the source; it is
+the convention every compiler on the platform agrees to.
+
+**Where is the prologue?** There is none, and the empty blue frame is how you
+see it. A prologue exists to save what the body will clobber: `ra` if the body
+calls anything, and any `s0`–`s11` it uses. This body calls nothing, so `ra` is
+never written; it uses only `t0`–`t2`, which are caller-saved, so nothing needs
+saving; and `a0`–`a2` are read but never written. In a `-O0` build the same
+function opens with a stack adjustment and a run of stores, and closes with the
+mirror image — same template, slots filled.
+
+Ask what breaks if a function that *does* call something forgets the prologue.
+`ra` holds the return address, the call overwrites it, and `ret` jumps into the
+caller's caller. It usually passes testing, because the caller's caller is often
+the same caller.
+
+`mv a0, t0` is the result slot: the answer goes in `a0` whether or not it started
+there. Had the expression been computed into `a0` already, the template would emit
+nothing — same rule, empty slot.
+
+Point at the purple. Lines 2–14 are untouched by this template: the frame goes
+around whatever `S` turns out to be. That is what makes templates composable, and
+why a compiler is a few hundred independent rules rather than one recursive
+monster.
+
+:::
+
+## The Loop Template {.smaller}
+
+:::: {.columns .translate}
+::: {.column width="40%"}
+::: {.loop-c}
+```c
+int count_above(const int *a,
+                int n, int limit)
+{
+    int count = 0;
+
+    for (int i = 0;
+         i < n;
+         i = i + 1) {
+        if (a[i] > limit) {
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+```
+:::
+:::
+::: {.column width="56%"}
+::: {.loop-asm}
+```asm
+count_above:                   # a0=a, a1=n, a2=limit
+        li    t0, 0            # count = 0
+        li    t1, 0            # i = 0
+.Lfor:                         # for: test at the top
+        bge   t1, a1, .Ldone   # !(i < n) -> leave
+        slli  t2, t1, 2        # a[i]: offset = i*4
+        add   t2, a0, t2       # base + offset
+        lw    t2, 0(t2)        # load a[i]
+        ble   t2, a2, .Lskip   # !(a[i] > limit)
+        addi  t0, t0, 1        # count = count + 1
+.Lskip:                        # end of if
+        addi  t1, t1, 1        # i = i + 1
+        j     .Lfor            # and around again
+.Ldone:                        # end of for
+        mv    a0, t0           # return count
+        ret
+```
+:::
+:::
+::::
+
+::: {.notes}
+Read the colours: **teal is init, amber is the test, purple is the body, pink
+is the step**, grey is the skeleton — the labels and the jump back.
+
+On the left, the three parts of the `for` header are on three lines and take three
+colours, and the body of the loop is purple. On the right, the same four colours
+land on the instructions: `li t1, 0` is init, `.Lfor:` and `bge` are the test,
+lines 6–11 are the body, `addi t1, t1, 1` is the step. `j .Lfor` and `.Ldone:` are
+grey because they are the scaffolding the template adds, not a hole you fill.
+
+**The purple is the whole `if`** — five instructions of it — and the loop template
+does not know or care. It was filled by the if template on the next slide, which
+was filled by expression templates for `a[i] > limit` and for the index. Three
+levels of templates, no special cases.
+
+Worth pointing out: the `if` line is purple here and amber on the next slide. The
+same source line is a different slot depending on which template you are looking
+at. That is not a contradiction; that is what nesting means.
+
+**Two branches per iteration**, the amber one and the grey one. The optimiser's
+fix is loop rotation — test once before the loop, then put the test at the bottom
+where the back edge was, so the step falls through:
+
+```
+        init
+        if !test goto .Lend
+.Ltop:
+        S
+        step
+        if test goto .Ltop
+.Lend:
+```
+
+Same instructions, one fewer branch per iteration, one fewer chance to mispredict.
+A template compiler cannot do it, because the template does not know that `.Ltop`
+is a loop.
+
+Ask what happens when `n <= 0`: the test runs before the body, so the body never
+executes — that is the template, not cleverness. `while` is the same shape with
+init and step empty. `do`-`while` is a different shape, body first, which is why
+`do { } while (0)` is a statement and `while (0) { }` is nothing. And `for (;;)`
+has no amber at all: no test, no exit branch, and the only way out is a `break`,
+which still needs the grey label.
+
+:::
+
+## The If Template {.smaller}
+
+:::: {.columns .translate}
+::: {.column width="40%"}
+::: {.if-c}
+```c
+int count_above(const int *a,
+                int n, int limit)
+{
+    int count = 0;
+
+    for (int i = 0;
+         i < n;
+         i = i + 1) {
+        if (a[i] > limit) {
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+```
+:::
+:::
+::: {.column width="56%"}
+::: {.if-asm}
+```asm
+count_above:                   # a0=a, a1=n, a2=limit
+        li    t0, 0            # count = 0
+        li    t1, 0            # i = 0
+.Lfor:                         # for: test at the top
+        bge   t1, a1, .Ldone   # !(i < n) -> leave
+        slli  t2, t1, 2        # a[i]: offset = i*4
+        add   t2, a0, t2       # base + offset
+        lw    t2, 0(t2)        # load a[i]
+        ble   t2, a2, .Lskip   # !(a[i] > limit)
+        addi  t0, t0, 1        # count = count + 1
+.Lskip:                        # end of if
+        addi  t1, t1, 1        # i = i + 1
+        j     .Lfor            # and around again
+.Ldone:                        # end of for
+        mv    a0, t0           # return count
+        ret
+```
+:::
+:::
+::::
+
+::: {.notes}
+Read the colours: **amber is the condition, purple is the body, grey is the
+join** — the label both paths land on.
+
+The amber line is the *negation* of the C: `a[i] > limit` becomes `ble`. Branch
+when the condition is false, over the body. If you branched when it was true, the
+body would have to jump back over the branch at the end — a second branch and a
+second label. Branching on the false case costs nothing, because the fall-through
+path is already the right one. Every compiler does it this way, which is why the
+assembly of an `if` looks like the negation of the C.
+
+The condition was also *fused* into the branch: RISC-V branches compare two
+registers directly, so `a[i] > limit` is one instruction. On a machine whose
+branches only test a flag, the same C needs a compare and a branch. Same slot,
+different filling.
+
+`if`/`else` is this shape plus one more grey label: the then-branch ends in a jump
+so it does not fall into the else, and the else is the fall-through.
+
+**What the colours do not show** is that this amber branch is data-dependent and
+therefore unpredictable — the control hazard from the pipelining lecture. Given
+`if (a[i] > limit) count = count + 1;`, an optimiser will usually emit no branch
+at all:
+
+```
+        sltu  t2, a2, t2       # t2 = (limit < a[i])
+        add   t0, t0, t2       # count += t2
+```
+
+Three instructions, no amber, no misprediction, correct for every input. The if
+template would never find it, because nothing in the template says the body is an
+increment. That is the whole lecture in one example: the templates get you a
+correct program, and then the interesting work starts.
+
+:::
+
+
+## Correct, and Blind {.smaller}
+
+A template compiler is a good translator and a poor engineer. Four things it
+cannot see:
+
+- **The loop.** It emits a label and a jump. It never learns that the label is
+  the top of a loop.
+- **The register file.** Every local is a name. Nothing decides which register
+  holds it, or whether it holds one at all.
+- **The pipeline.** Instruction order is source order. Nothing fills a stall.
+- **The cache.** Every load costs the same. Nothing knows the array is 4 MB.
+
+Everything from here is about closing those four gaps.
+
+::: {.notes}
+This is the pivot. Slides 2–6 built a correct translator; the rest of the
+lecture is the engineering it takes to make the output good.
+
+Say the four lines, then say the fifth: none of them is a bug. Each is a
+consequence of the template being *local* — it sees one node of the tree and
+nothing else. The loop is a shape in the tree, but "this label is a loop" is a
+fact about the whole graph. The register file is a global resource. The pipeline
+is a fact about the machine, not the program. The cache is a fact about the
+data, which is not in the program at all.
+
+That is the structure of the rest of the lecture: Part I is what the ISA offers
+you, Part II is the three global problems, Parts III and IV are the two
+directions of influence, and Part V is where the two contracts disagree.
+:::
+
+## Four Compilers, One Function {.smaller}
+
+The same twelve lines, through the same toolchain, at four settings.
+
+::: {.big}
+| | `-O0` | `-O1` | `-O2` | `-Os` |
+|---|---|---|---|---|
+| instructions | 36 | 18 | 16 | 13 |
+| `.text` | 106 B | 48 B | 46 B | 34 B |
+| per element | 19 | 6 | **5** | 9 |
+| loop | test at top | rotated | rotated | test at top |
+:::
+
+`-Os` is the smallest and the slowest. It keeps the test at the top, because
+rotating the loop duplicates it.
+
+::: {.notes}
+This is the table the rest of the lecture explains. Point at the two rows that
+disagree: `-Os` wins on bytes and loses by nearly 2× on work per element.
+
+The static count is what the linker sees. The per-element count is what the
+machine feels. They move in opposite directions because rotating a loop
+duplicates the test once, saving a branch per iteration — fewer dynamic
+instructions, more static ones.
+
+`-O0` at 19 instructions per element is the honest baseline: every variable in
+memory, every use a reload. That is what "no optimisation" means in
+instructions, and it is the number to quote when someone asks why the compiler
+matters.
+
+The rest of Part II is where the 19 → 5 comes from. Part III and IV are why 5
+is not the floor.
+:::
+
+# Part I — The ISA Is a Vocabulary
+
+## Tiling {.smaller}
+
+Instruction selection is **tiling**: the instruction set is a box of tiles, and
+the compiler covers the expression tree with them.
+
+- A **big tile** — load, scale, add, all in one instruction — covers more tree
+  per instruction.
+- A **small tile** covers less, and the compiler must lay more of them.
+- RISC versus CISC is a statement about tile size. It is not a statement about
+  quality.
+
+What the ISA offers decides the covering. Nothing else does.
+
+::: {.notes}
+The whole of Part I is one idea: the instruction set is a vocabulary, and
+selection is covering the tree with the words available.
+
+The classical RISC/CISC argument is usually told as "simple instructions are
+faster". That is not the interesting part and half of it is false. The
+interesting part is that the tile set decides how many instructions a given tree
+costs, and the compiler cannot do better than the tiles allow.
+
+Keep this slide short. The next two make it concrete, and they are the ones to
+spend time on.
+:::
+
+## Same Line, Two Tilings {.smaller}
+
+```{.c .tile-c}
+int get(const int *a, long i)
+{
+    return a[i];
+}
+```
+
+:::: {.columns}
+::: {.column width="50%"}
+**RISC-V** — three tiles
+
+::: {.tile-rv}
+```asm
+get:
+        slli    a1, a1, 2
+        add     a0, a0, a1
+        lw      a0, 0(a0)
+        ret
+```
+:::
+:::
+::: {.column width="50%"}
+**x86-64** — one tile
+
+::: {.tile-x86}
+```asm
+get:
+        movl    (%rdi,%rsi,4), %eax
+        ret
+```
+:::
+:::
+::::
+
+::: {.notes}
+One C expression, `a[i]`, on two machines. Purple is the same expression on both
+sides; the colours do not mean anything else.
+
+x86 has an addressing mode that multiplies an index by a constant, adds a base,
+and loads — in one instruction. RISC-V has no scaled index, so the compiler must
+build the address itself: shift, add, then load. Three instructions where x86
+needs one.
+
+That is not an accident or a bug in the compiler. It is what the tile set
+allows, and it costs two extra instructions on **every** array access in
+**every** RISC-V program. The RISC trade was made deliberately: simpler
+instructions, more of them, cheaper decode. This is the invoice.
+
+Worth saying: the two instructions are not wasted. They are a shift and an add,
+which a modern core does in one cycle each, in parallel with other work. The
+count of instructions goes up; the cycle count often does not. But when you are
+counting instructions per element in the table on the previous slides, this is
+where the 5 comes from.
+:::
+
+## Same Branch, Two Back Ends {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+**RISC-V** — branch around the body
+
+::: {.branch-rv}
+```asm
+.L4:
+        lw      a3, 0(a5)
+        addi    a5, a5, 4
+        ble     a3, a2, .L3
+        addiw   a0, a0, 1
+.L3:
+        bne     a4, a5, .L4
+```
+:::
+:::
+::: {.column width="50%"}
+**x86-64** — no branch at all
+
+::: {.branch-x86}
+```asm
+.L4:
+        xorl    %ecx, %ecx
+        cmpl    (%rdi), %edx
+        setl    %cl
+        addq    $4, %rdi
+        addl    %ecx, %eax
+        cmpq    %rdi, %rsi
+        jne     .L4
+```
+:::
+:::
+::::
+
+Amber is the test. Purple is the body. Grey is the loop.
+
+::: {.notes}
+This is the same `if (a[i] > limit) count++`, from the same loop, compiled by the
+same compiler family.
+
+The x86 back end **if-converts**: it turns the condition into a value. `cmpl`
+sets the flags, `setl` writes 0 or 1 into `%cl`, and `addl` adds that value to
+the counter. There is no branch on the data at all — the loop's only branch is
+the grey one at the bottom. That is why the amber and purple lines are
+interleaved: the condition and the body became one straight-line sequence.
+
+The RISC-V back end branches. Not because the ISA cannot do it — `slt` is right
+there and `czero.eqz` was added to the ISA for exactly this — but because this
+back end (gcc 10.4) does not if-convert this pattern.
+
+Say the lesson plainly, because it is the point of the whole lecture: **the same
+compiler, two back ends, different decisions.** You cannot read a difference in
+output as a difference in hardware until you have separated the two. Here the
+hardware was never the constraint.
+
+And a data-dependent branch is not free. On an in-order core with a predictor
+that cannot learn this pattern, a misprediction is the most expensive thing in
+the loop — the pipelining lecture's control hazard, now costing you cycles
+instead of stalls.
+:::
+
+## The Target Is a Menu {.smaller}
+
+`-march=rv64imafdcv0p7`
+
+| | extension | what the compiler must do |
+|---|---|---|
+| `i` | base integer | nothing — this is the floor |
+| `m` | multiply, divide | choose `mul` over a shift-and-add sequence |
+| `a` | atomics: `lr/sc`, `amo` | lower C11 atomics to them |
+| `f` `d` | single, double float | IEEE 754 semantics, and when to break them |
+| `c` | compressed encodings | choose the 16-bit form when it fits |
+| `v0p7` | **the draft vector extension** | and only that draft |
+
+An extension is not a feature. It is a new thing the compiler has to be right
+about.
+
+::: {.notes}
+RISC-V is modular, and that is usually sold as a virtue for hardware. It is just
+as much a statement about compilers: the target is not "RISC-V", it is a
+particular string, and every letter in it is a promise the back end has to keep.
+
+Two of these are worth dwelling on. `c` gives the compiler a *choice* — the same
+instruction in two lengths — and a choice is a decision the compiler must make
+well. `v0p7` is the trap, and Part IV is about it.
+
+Point at the last line. When a vendor says "we support RISC-V", the only useful
+question is *which string*. That is the same question the compiler asks.
+:::
+
+## Who Decides What {.smaller}
+
+| | owns | cannot decide |
+|---|---|---|
+| **ISA** | the vocabulary, the semantics, the guarantees | which tiles to use |
+| **compiler** | the covering, the registers, the order | what a tile means |
+| **ABI** | who saves what, how arguments travel | anything about performance |
+| **linker** | where things live, what gets relaxed | what the code does |
+| **OS** | what memory you may touch | what the compiler may assume |
+| **hardware** | how long a tile actually takes | anything above |
+
+::: {.notes}
+Six parties, and every interesting bug in this lecture is one of them assuming
+something about another.
+
+The two columns are the point. The ISA owns meaning and the compiler owns
+choices: the ISA says what `add` does, and the compiler decides whether to use
+it. Neither can do the other's job, and neither can see the other's constraints.
+
+The ABI is the one nobody ratified. It is not in the ISA, not in the language,
+and not in any standard most students have read — and if the compiler and the
+library disagree about it, nothing links and nothing runs.
+
+The last row is where the seams in Part V live: hardware has no opinion about
+your C, and the compiler is allowed to assume things the hardware will never
+check.
+:::
+
+# Part II — The Three Global Problems
+
+## Why an IR {.smaller}
+
+A tree has no idea that a loop is a loop. Before any of this can happen, the
+compiler lowers the tree to **basic blocks** and the edges between them.
+
+```{.ir .ir-blocks}
+B1:  count = 0; i = 0            goto B2
+B2:  t0 = i < n                  if t0 goto B3 else B4
+B3:  t1 = a[i]; t2 = t1 > limit  if t2 goto B5 else B6
+B5:  count = count + 1           goto B6
+B6:  i = i + 1                   goto B2
+B4:  return count
+```
+
+Now "this label is a loop" is a fact about the **graph**, and liveness, ordering
+and dominance are all graph properties.
+
+::: {.notes}
+Every optimisation in this part is a rewrite on this graph, and none of them can
+be expressed as a rewrite on the tree.
+
+Keep the slide short; the point is the change of representation. The tree knows
+syntax; the graph knows control flow. A basic block is a straight line of
+statements with one way in and one way out, and the arrows between them are the
+program's shape.
+
+The colours are the loop template again, now as nodes: amber is a test, purple
+is the body, pink is the step, grey is the entry and exit. Same vocabulary as
+Part 0, one level down.
+
+Ask them what "the loop" is in this picture. It is a set of nodes — B2, B3, B5,
+B6 — that you can find by looking for a cycle. A template can see B2's
+`if t0 goto B3`; it cannot see that following the arrows comes back to B2.
+:::
+
+## Loop Rotation {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+**Before**
+
+```{.ir .rot-before}
+B1:  count = 0; i = 0
+     goto B2
+B2:  t0 = i < n
+     if t0 goto B3 else B4
+B3:  t1 = a[i]
+     t2 = t1 > limit
+     if t2 goto B5 else B6
+B5:  count = count + 1
+     goto B6
+B6:  i = i + 1
+     goto B2
+B4:  return count
+```
+:::
+::: {.column width="50%"}
+**After**
+
+```{.ir .rot-after}
+B1:  count = 0; i = 0
+     goto B2
+B2:  t0 = i < n
+     if t0 goto B3 else B4
+B3:  t1 = a[i]
+     t2 = t1 > limit
+     if t2 goto B5 else B6
+B5:  count = count + 1
+     goto B6
+B6:  i = i + 1
+     t0 = i < n
+     if t0 goto B3 else B4
+B4:  return count
+```
+:::
+::::
+
+The test is **duplicated**, once before the loop and once at the bottom. The back
+edge now jumps to the body. That is one branch per iteration instead of two.
+
+::: {.notes}
+This is the transformation behind the 19 → 5 on the second slide of the deck,
+and it is the whole of loop rotation.
+
+In the before picture, every iteration executes the amber test twice: once as
+`if t0 goto B3`, and again when the grey `goto B2` arrives back at it. In the
+after picture the back edge carries its own copy of the test, jumps straight to
+the body, and the `goto B2` is gone.
+
+The price is that the test appears twice in the program — once outside, once at
+the bottom — so the static instruction count goes up. That is exactly why `-Os`
+does not do this and `-O2` does: it is a trade of bytes for cycles, and the two
+settings disagree about the exchange rate.
+
+Look at the `-O2` listing on the next slides and you can see the shape: a
+`ble a1,zero,.L5` before the loop, and `bne a4,a5,.L4` at the bottom.
+
+This is also the clearest example of why an IR is necessary. "Move the test to
+the bottom" is not a statement about syntax; it is a statement about which node
+the back edge points at. You need the graph to say it.
+:::
+
+## -O0: Every Variable Is an Address {.smaller}
+
+```{.asm .o0}
+count_above:
+        addi    sp, sp, -48
+        sd      s0, 40(sp)
+        addi    s0, sp, 48
+        sd      a0, -40(s0)        # a
+        mv      a5, a1
+        mv      a4, a2
+        sw      a5, -44(s0)        # n
+        mv      a5, a4
+        sw      a5, -48(s0)        # limit
+        sw      zero, -20(s0)      # count
+        sw      zero, -24(s0)      # i
+        j       .L2
+.L4:
+        lw      a5, -24(s0)        # i
+        slli    a5, a5, 2
+        ld      a4, -40(s0)        # a
+        add     a5, a4, a5
+        lw      a4, 0(a5)          # a[i]
+        lw      a5, -48(s0)        # limit
+        sext.w  a5, a5
+        bge     a5, a4, .L3
+        lw      a5, -20(s0)        # count
+        addiw   a5, a5, 1
+        sw      a5, -20(s0)
+.L3:
+        lw      a5, -24(s0)        # i
+        addiw   a5, a5, 1
+        sw      a5, -24(s0)
+.L2:
+        lw      a4, -24(s0)        # i
+        lw      a5, -44(s0)        # n
+        sext.w  a4, a4
+        sext.w  a5, a5
+        blt     a4, a5, .L4
+        lw      a5, -20(s0)        # count
+        mv      a0, a5
+        ld      s0, 40(sp)
+        addi    sp, sp, 48
+        jr      ra
+```
+
+::: {.notes}
+This is the real `-O0` output, all forty lines of it, and the colour is the
+point: each variable owns a stack slot, and every use is a load or a store.
+
+`i` lives at `-24(s0)`. Count the accesses in one iteration: it is loaded three
+times and stored twice, and each of those is a memory access that could have
+been a register. `count` at `-20(s0)`, `a` at `-40(s0)`, `n` at `-44(s0)`,
+`limit` at `-48(s0)`. Five variables, five addresses, and the frame pointer
+`s0` exists only to address them.
+
+That is what "no optimisation" means. Not "the compiler is lazy": the template
+compiler from Part 0 emits this by design, because a stack slot is the one
+storage location that is always available, always correct, and needs no
+analysis. Registers are a *global* resource; a slot is a *local* answer.
+
+The `sext.w` instructions are a detail worth a sentence: the C type is `int`, the
+register is 64 bits, and the compiler is re-establishing the 32-bit value before
+each comparison. Signed 32-bit arithmetic on a 64-bit machine costs
+instructions, and the optimiser removes most of them.
+:::
+
+## -O2: Every Variable Is a Register {.smaller}
+
+```{.asm .o2}
+count_above:
+        ble     a1, zero, .L5
+        addiw   a4, a1, -1
+        slli    a3, a4, 32
+        srli    a4, a3, 30
+        addi    a3, a0, 4
+        mv      a5, a0
+        add     a4, a4, a3
+        li      a0, 0
+.L4:
+        lw      a3, 0(a5)
+        addi    a5, a5, 4
+        ble     a3, a2, .L3
+        addiw   a0, a0, 1
+.L3:
+        bne     a4, a5, .L4
+        ret
+.L5:
+        li      a0, 0
+        ret
+```
+
+| variable | `-O0` | `-O2` |
+|---|---|---|
+| `a` | `-40(s0)` | `a5`, incremented |
+| `n` | `-44(s0)` | `a1`, dead after three instructions |
+| `limit` | `-48(s0)` | `a2` |
+| `count` | `-20(s0)` | `a0` |
+| `i` | `-24(s0)` | **deleted** |
+
+::: {.notes}
+Same function, same compiler, one flag. Five stack slots became four registers
+and one deletion.
+
+`i` is the interesting one. It does not get a register — it stops existing. The
+optimiser strength-reduces the index into a pointer (`a5`, bumped by 4) and
+computes the end pointer once in the prologue. The loop condition `i < n`
+becomes `a5 != end`. A variable that the C program names, and that the `-O0`
+build keeps in memory, has been replaced by an induction variable the hardware
+does not have to compute.
+
+That is why the register allocator is not the only thing that matters: by the
+time it runs, the optimiser has already changed how many values are alive.
+
+The prologue is worth a look too. `addiw a4,a1,-1; slli a3,a4,32; srli a4,a3,30`
+computes `4*(n-1)` with a shift pair instead of a multiply, and the `ble a1,zero`
+before it is the rotated test. All of that work is done once, outside the loop,
+so the loop body is five instructions.
+:::
+
+## The ABI Is a Treaty {.smaller}
+
+| | |
+|---|---|
+| arguments | `a0`–`a7`, then the stack |
+| return | `a0`, and `a1` for a pair |
+| caller-saved | `ra`, `t0`–`t6`, `a0`–`a7` |
+| callee-saved | `sp`, `s0`–`s11` |
+| stack alignment | 16 bytes, at every call |
+| red zone | **none** — RISC-V has no red zone |
+| reserved | `zero`, `gp`, `tp` |
+
+None of this is in the ISA. All of it is in every binary.
+
+::: {.notes}
+The ABI is the treaty between code that was compiled separately, possibly
+decades apart, possibly by different compilers. It is not in the ISA, it is not
+in the C standard, and it is the thing that actually breaks when you get it
+wrong.
+
+The two rules that matter most in practice are the last two on the list. There is
+no red zone: a leaf function may not scribble below `sp`, because a signal
+handler can arrive and use that memory. And `sp` must be 16-byte aligned at
+every call, which is why frames are always a multiple of 16 even when the
+function needs 4 bytes.
+
+Ask what `-O0`'s 48-byte frame is for. Five variables need 20 bytes; the frame
+is 48 because of alignment, the saved `s0`, and the `ra` slot it reserves for a
+call that never happens.
+
+This is also the slide where `count_above`'s empty prologue on the earlier
+slides stops being a curiosity and becomes a rule: save what you clobber, in the
+order the treaty says, or your function will work perfectly until someone calls
+it from a different compiler.
+:::
+
+## The Compiler Owns the Pipeline {.smaller}
+
+The hardware fixes what it can. The compiler fixes what is left.
+
+| hazard | hardware | compiler |
+|---|---|---|
+| ALU → ALU | bypass | schedule an independent instruction into the gap |
+| load → use | stall, or bypass | hoist the load, unroll, reorder |
+| branch | predict | rotate the loop, if-convert, inline |
+| two ports, one memory | duplicate the port | nothing |
+
+The `-O2` loop has **no** load-to-use gap to fill. The load is already three
+instructions from its use.
+
+::: {.notes}
+This is the pipelining lecture, seen from the other side of the compiler.
+
+Everything in the hardware column is already paid for in silicon. The compiler's
+column is free only in the sense that it costs compile time: reordering is a
+graph problem, and the compiler solves it once for every machine the code will
+ever run on.
+
+The last line of the table is the honest one. A structural hazard is not
+something a compiler can fix. If two stations want the same port in the same
+cycle, no instruction order helps — which is why the C906 has separate I and D
+caches, as the pipelining deck said.
+
+Point at the last sentence. In the `-O2` loop body the load feeds a branch two
+instructions later; the pipeline's bypass network covers that gap. In the `-O0`
+listing the load is used by the very next instruction, every time — so the
+scheduling work is not that the optimiser reorders, it is that it stopped
+generating the stall in the first place.
+:::
+
+## The Compiler Owns the Cache {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+**Before** — the inner loop strides `b` by a row
+
+```{.c .cache-before}
+for (int i = 0; i < n; i++)
+  for (int j = 0; j < n; j++)
+    for (int k = 0; k < n; k++)
+      c[i][j] += a[i][k] * b[k][j];
+```
+:::
+::: {.column width="50%"}
+**After** — the inner loop walks `c` and `b` contiguously
+
+```{.c .cache-after}
+for (int i = 0; i < n; i++)
+  for (int k = 0; k < n; k++)
+    for (int j = 0; j < n; j++)
+      c[i][j] += a[i][k] * b[k][j];
+```
+:::
+::::
+
+Same arithmetic, same results, one reordered nest — and one of the three arrays
+stops missing the cache.
+
+::: {.notes}
+The compiler's model of the machine is not only the pipeline. It also has a
+model of the memory hierarchy, and the only thing it can change about it is the
+*order* of the work.
+
+In the before version the innermost loop walks `b[k][j]` with a stride of `n`
+elements: one cache line fetched per element used, which is the worst possible
+access pattern and the reason the first matmul anyone writes is slow. Swapping
+the two inner loops makes `j` the inner index, and then `b` and `c` are both
+walked contiguously.
+
+Why is this legal? Because the three loops are independent and the arrays do not
+overlap. That second condition is a *C* question, not an ISA question — which is
+why `restrict` exists, and why a compiler that cannot prove non-overlap has to
+be conservative.
+
+Be honest about the toolchain: gcc will do this at `-O3` for simple nests, but
+it needs the independence proof, and it will not do it for a nest it cannot
+analyse. The transform is easy to state and hard to prove; that gap is most of
+what a real optimiser does.
+
+The memory deck has the numbers for why it matters.
+:::
+
+# Part III — What the ISA Gives the Compiler
+
+## The ISA Outsourcing Its Pipeline {.smaller}
+
+MIPS and SPARC put a pipeline detail into the ISA: the instruction after a
+branch **always executes**.
+
+```asm
+        bne     a0, a1, target
+        addi    a2, a2, 1        # executes whether or not the branch is taken
+target:
+```
+
+- The compiler fills the slot with useful work, or with a `nop`.
+- It works, it ships, and it is in two successful ISAs.
+- **ISAs outlive implementations.** The slot is a burden forever, for a pipeline
+  that will be replaced.
+
+RISC-V has no delay slot, and no hole in its branch shadow.
+
+::: {.notes}
+The pipelining deck told this story from the hardware side; here it is from the
+compiler's.
+
+The delay slot is the clearest case of an ISA designed around one
+implementation. The compiler is handed a pipeline detail — "the next
+instruction has already been fetched, so it will execute" — and must fill the
+hole correctly for every branch in every program, forever.
+
+The cost is not the `nop`. The cost is that the compiler must reason about a
+particular pipeline's fetch stage in order to generate code for a *language*,
+and that the reasoning becomes wrong when the pipeline changes but the binary
+does not.
+
+Say the rule: an ISA is a contract with every compiler that will ever exist.
+Write the pipeline into it and you have written one implementation's accident
+into everyone's future.
+:::
+
+## The Condition as a Value {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+**Branch** — the condition decides where to go
+
+::: {.br-branch}
+```asm
+        ble     a3, a2, .L3
+        addiw   a0, a0, 1
+.L3:
+```
+:::
+:::
+::: {.column width="50%"}
+**Value** — the condition *is* the answer
+
+::: {.br-value}
+```asm
+        slt     t2, a2, a3
+        add     a0, a0, t2
+```
+:::
+:::
+::::
+
+The second form has no branch to predict, and it is the same arithmetic. The ISA
+has to give the compiler a way to write it: `slt`, `setl`, `csel`, and in 2023
+`czero.eqz`.
+
+::: {.notes}
+This is the x86 output from Part I, written the RISC-V way. The condition is
+computed into a register as 0 or 1 and then added, so the `if` disappears into
+straight-line code.
+
+Why would an ISA add an instruction for this? `czero.eqz` — conditional zero —
+was added to RISC-V in 2023 precisely because compilers kept wanting it and
+kept not having it. That is an ISA feature that exists *because* compilers
+exist, which is the theme of this part.
+
+Our toolchain has never heard of it: gcc 10.4 predates the extension by three
+years, and it also declines to if-convert this pattern. So the deck's RISC-V
+code branches and the deck's x86 code does not — and the reason is the back end,
+not the machine.
+
+The hardware reason it matters is in the pipelining deck: a data-dependent
+branch is the one kind a predictor cannot learn.
+:::
+
+## The ISA Offers a Choice {.smaller}
+
+The same function, `-Os`, with and without the `c` extension:
+
+| | `rv64g` | `rv64gc` |
+|---|---|---|
+| `.text` | 52 B | 34 B |
+
+```asm
+        addi    a4, a0, 0        # 4 bytes:  13 07 05 00
+        c.mv    a4, a0           # 2 bytes:  2a 87
+```
+
+Compressed instructions are not a new operation. They are a **second encoding**
+of the common ones, and the compiler chooses, instruction by instruction.
+
+`-Os` takes the short form whenever it fits. `-O2` does not care.
+
+::: {.notes}
+One third of the binary disappears without changing a single operation. That is
+what the `c` extension buys, and it is why every embedded RISC-V build has it.
+
+The mechanism is worth a sentence: each compressed instruction is a 16-bit
+encoding of a restricted form of a 32-bit instruction — smaller immediates,
+fewer registers, the most common cases only. The assembler picks, and the
+compiler has to hand it something that fits.
+
+Notice what this does to the optimisation problem. The compiler is no longer
+choosing a sequence of operations; it is choosing an *encoding* for each of
+them, with a cost that depends on whether the operands happen to be in the
+right registers. Register allocation and instruction selection stop being
+separable — which is exactly why `-Os` makes different choices everywhere.
+
+Measured on this machine: 52 bytes at `rv64g`, 34 at `rv64gc`, same function,
+same `-Os`.
+:::
+
+## The Linker Is a Compiler Too {.smaller}
+
+A call to another file is not an instruction yet:
+
+```asm
+        call    count_above      # auipc + jalr, or a relocation
+```
+
+- `auipc` + `addi` builds a PC-relative address in two instructions.
+- The **linker** decides the final offsets, and may shrink the sequence.
+- **Relaxation**: `call` → `jal` when the target is in range; `gp`-relative
+  addressing for small globals.
+- Position independence is a property of the compiler *and* the linker.
+
+The compiler emits a promise. The linker keeps it.
+
+::: {.notes}
+This is the part of the pipeline students never see, and it is where a lot of
+real bugs live.
+
+`call` is a pseudo-instruction. It expands to `auipc ra, %pcrel_hi(offset)`
+followed by `jalr ra, %pcrel_lo(...)(ra)` — two instructions that compute the
+target relative to the current PC, so the code does not care where it is loaded.
+
+The linker then gets to rewrite it: if the target turns out to be close enough,
+`call` relaxes to a single `jal`. That is why the final binary has fewer
+instructions than the assembly you read, and why `objdump` on the executable is
+the only honest listing.
+
+`gp`-relative addressing is the same idea for data: a small window of globals
+addressed from a fixed register, so a global access is one instruction instead
+of two. Turn on `-mcmodel=medany` and you get the two-instruction version back.
+
+The point for this lecture: the toolchain is not "the compiler". It is a chain
+of programs, each making promises the next one keeps.
+:::
+
+## Who Orders the Loads {.smaller}
+
+The compiler reorders. The hardware reorders. Something has to say what a
+program is allowed to observe.
+
+| in C | on RISC-V |
+|---|---|
+| plain load, plain store | `lw` / `sw` — reordered freely |
+| `_Atomic int` | `lr`/`sc`, `amo*` |
+| `memory_order_seq_cst` | `fence rw,rw` around it |
+| `__atomic_thread_fence` | `fence` |
+| `volatile` | **nothing** — it is not a memory order |
+
+Two cores, two caches, and the only thing keeping them honest is the
+instructions the compiler chose to emit.
+
+::: {.notes}
+The memory model is the part of the ISA that is about *time* rather than about
+instructions, and it is the part compilers get wrong most often.
+
+The C abstract machine says a single thread sees its own writes in order. It
+says almost nothing about two threads on two cores, which is why C11 has
+atomics — and why every atomic has to be lowered to an instruction that the
+hardware respects.
+
+On RISC-V that means `lr`/`sc` (load-reserved, store-conditional) for
+read-modify-write, and `amo` for the common operations. A `seq_cst` store is
+`fence rw,rw` plus the store. Without the fence the core is free to make the
+store visible later than the program says, and your lock does not lock.
+
+`volatile` is the trap. It tells the compiler not to delete the access; it says
+nothing about ordering with respect to *other* accesses, and nothing at all
+about other cores. It is for memory-mapped I/O, not for threads.
+
+This is the SG2000's real situation: a C906, an A53 and an 8051, sharing
+memory, with different ordering rules. The hardware-attack and FreeRTOS decks
+live in this world.
+:::
+
+## The ISA Hands One Thing Back {.smaller}
+
+`fence.i` — the instruction that makes your writes to code visible to the
+fetcher.
+
+- Two caches: the store goes to D, the fetch comes from I. Nothing reconciles
+  them.
+- So the ISA says: **software must say when.** Write the code, `fence.i`, then
+  jump.
+- Every JIT does this. Every self-modifying program does this.
+- Miss it, and you execute the old instructions — on some cores, some of the
+  time.
+
+A structural hazard the ISA decided not to solve.
+
+::: {.notes}
+This is the same point as the pipelining deck's "two caches, not one", taken to
+its conclusion.
+
+Because the C906 has separate instruction and data caches, a store to a code
+address lands in the data cache and the fetcher never sees it. The hardware does
+not snoop, because snooping costs silicon and almost nothing needs it. So the
+ISA provides `fence.i` and hands the obligation to software.
+
+The sequence is always the same: write the instructions, `fence.i`, then jump to
+them. Miss the fence and the core may execute the *old* bytes — not
+deterministically, not always, and usually only on the machine you ship.
+
+Anything that generates code at run time is in this business: a JIT, a
+trampoline, a patched kernel. It is also why "self-modifying code" is a phrase
+that makes people who write emulators nervous.
+:::
+
+# Part IV — What the Compiler Does to the Machine
+
+## One Instruction, Many Elements {.smaller}
+
+A vector instruction applies one operation to a whole register of elements.
+
+| | fixed-width SIMD (SSE, NEON) | vector (RVV, SVE) |
+|---|---|---|
+| the width | in the ISA | in the hardware |
+| what the compiler emits | one loop per width | one loop |
+| the binary | one per width | one for every width |
+| the tail | hand-written | `vsetvli` returns it |
+
+**VLEN is not in the program.** That is a decision made for compilers, not for
+hardware.
+
+::: {.notes}
+This is the design question that separates two ways of adding parallelism, and
+it is a compiler question before it is a hardware one.
+
+With fixed-width SIMD the ISA names the width: SSE is 128 bits, AVX2 is 256.
+The compiler must pick one, so it must ship a different binary per width, and
+the day a wider machine arrives the old binary uses only half of it.
+
+With a vector ISA the *instruction* says "as many elements as this machine
+has", and the hardware answers at run time. `vsetvli` takes the number of
+elements you have left and returns the number it will do — the vector length.
+The same loop runs on a 128-bit unit and a 4096-bit one, unmodified.
+
+That is the whole trick, and it is why the same binary can run on the C906 and
+on a datacenter vector machine. The compiler writes a loop over a *length it
+does not know*, which is a strange thing to write and a very good thing to ship.
+:::
+
+## The Loop, Vectorised {.smaller}
+
+:::: {.columns .translate}
+::: {.column width="40%"}
+```c
+int count_above(const int *a,
+                int n, int limit)
+{
+    int count = 0;
+
+    for (int i = 0;
+         i < n;
+         i = i + 1) {
+        if (a[i] > limit) {
+            count = count + 1;
+        }
+    }
+
+    return count;
+}
+```
+:::
+::: {.column width="56%"}
+::: {.vec}
+```asm
+count_above_v:
+        mv       a6, a0
+        li       a0, 0
+        ble      a1, zero, .L4
+        li       a5, 0
+.L3:
+        subw     a4, a1, a5
+        slli     a3, a5, 2
+        vsetvli  a4, a4, e32, m1
+        add      a3, a6, a3
+        addw     a5, a4, a5
+        vle.v    v2, 0(a3)
+        vmsgt.vx v1, v2, a2
+        vmpopc.m a4, v1
+        addw     a0, a4, a0
+        bgt      a1, a5, .L3
+        ret
+.L4:
+        ret
+```
+:::
+:::
+::::
+
+Hand-written with RVV 0.7.1 intrinsics. `gcc` will not produce this.
+
+::: {.notes}
+The C on the left is the function from the first slide of the deck. The assembly
+on the right is the same function, vectorised, and it is real: it came out of
+the vendor toolchain, from a C file that calls the RVV 0.7.1 intrinsics.
+
+**Say what it is and what it is not.** The compiler did not write this. We did,
+by hand, with intrinsics — and then the compiler compiled the intrinsics. That
+is the honest version, and it is more interesting than a magic compiler: the
+translation is mechanical once you know the shape, and the shape is the same one
+the templates had.
+
+Read the colours. Amber is still the test: `vmsgt.vx` compares four values
+against `limit` at once and leaves a mask. Purple is still the body: `vmpopc.m`
+counts the set bits in that mask — which is exactly "count the elements above
+the limit" — and `addw` adds that count to the total. Blue is still `a`, now
+loaded four elements at a time by `vle.v`. Pink is the index, which now advances
+by `vl` instead of by one.
+
+`vsetvli` is the instruction that makes it portable: it asks the hardware how
+many elements it can do, and `a4` is the answer. On the C906 with VLEN=128 and
+`e32,m1`, that is 4.
+
+Two mnemonics are worth pointing at, and Part IV's last slide is about them:
+`vle.v` and `vmpopc.m`. They are 0.7.1 spellings. In 1.0 they are `vle32.v` and
+`vcpop.m`, and this exact code will not assemble for a modern core.
+:::
+
+## What Vectorisation Costs {.smaller}
+
+| | scalar `-O2` | vector |
+|---|---|---|
+| instructions per element | 5 | 2.5 |
+| branches per element | 1 | 0.25 |
+| tail handling | free — `i < n` | `vl` shrinks on the last pass |
+| the reduction | already a register | `vmpopc` + `addw` at the end |
+| aliasing | no constraint | must prove `a` does not overlap the output |
+| **who decides** | always | a cost model |
+
+`gcc` declined this loop. A data-dependent reduction is not a pattern its
+vectoriser knows how to recognise.
+
+::: {.notes}
+The win is real and it is smaller than the marketing suggests: about two
+instructions per element instead of five, and the branch on the data — the one
+the predictor cannot learn — disappears entirely.
+
+The costs are the interesting column. A vector loop has to handle the case where
+`n` is not a multiple of the vector length; `vsetvli` does that for free, which
+is one of the reasons the design is good. The reduction at the end is a real
+cost: the counter has to come out of a vector register and into a scalar one.
+
+And then there is the cost model. A compiler only vectorises when it believes
+the vector version will be faster — and it can be wrong in both directions. Our
+loop is a *reduction with a conditional increment*: there is no simple
+elementwise pattern to match, so gcc does not try. A hand-written kernel does
+it in ten instructions.
+
+That gap — between what the transform can express and what the compiler can
+recognise — is where most of the remaining performance in this course lives.
+:::
+
+## Two Vector Extensions, One Board {.smaller}
+
+The C906 implements **RVV 0.7.1**, a draft. The ratified standard is **1.0**,
+and the two are not compatible in any direction.
+
+| | 0.7.1 — our board | 1.0 — everything else |
+|---|---|---|
+| status | draft, 2019 | ratified, 2021 |
+| `vtype` | laid out differently | tail- and mask-agnostic bits added |
+| load | `vle.v` | `vle32.v` |
+| popcount | `vmpopc.m` | `vcpop.m` |
+| mask, set-only-first | `vmsof.m` | **removed** |
+| float reduction | `vfredsum.vs` | split into `vfredusum` and `vfredosum` |
+
+`gcc -march=rv64gcv` emits 1.0. Our core answers with **SIGILL**.
+
+::: {.notes}
+This is the slide the deck exists to make possible, and it is a story about
+compilers and ISAs that has nothing to do with either one being wrong.
+
+RVV went through a long draft period. The C906 — the RISC-V core in our
+boards — implements draft **0.7.1**, which was frozen in 2019. The ratified
+**1.0** arrived in 2021 and changed things: the `vtype` field was rearranged to
+add the tail-agnostic and mask-agnostic bits, several mnemonics were renamed,
+and at least one instruction (`vmsof.m`) was removed outright.
+
+None of that is a bug. It is what happens when an ISA is a draft for two years
+and hardware ships in the middle of it.
+
+The consequence is brutal and completely practical: **the same source needs a
+different compiler.** A distro's gcc accepts `-march=rv64gcv` and emits 1.0
+code, because that is what "v" means now. Our core does not implement that, so
+the first vector instruction traps with SIGILL — not a wrong answer, an
+immediate crash.
+
+Which is why `tools/thead-gcc.tar.gz` is in this repository: 641 MB of vendor
+toolchain, gcc 10.4, built to target `rv64imafdcv0p7` and nothing else. Every
+vector number in the NPU lecture came out of it.
+
+The board does not have "the wrong vector extension". It has the one that
+existed when the silicon was designed, and the ecosystem moved. That is the
+normal fate of a first implementation, and it is worth knowing before you buy
+the second one.
+:::
+
+## When the Target Is Not an ISA {.smaller}
+
+The NPU has no instruction set. It has an **operation list**, and the tool that
+fills it is not a compiler in any sense we have used today.
+
+| | CPU | NPU |
+|---|---|---|
+| the program | instructions | a graph of operations |
+| the unit of work | one element, or one vector | one tensor tile |
+| what the tool decides | registers, order, encodings | tiling, layout, quantisation |
+| what it cannot decide | anything at run time | anything at run time |
+
+Same job, different contract: **the machine decides what "good" means.**
+
+::: {.notes}
+Close the part by walking off the edge of the map.
+
+Everything in this lecture assumed the target is an instruction set. The NPU
+does not have one: TPU-MLIR takes a model and produces a schedule of tensor
+operations, and the "compiler" is a graph optimiser that has to choose tile
+sizes, memory layouts and quantisation schemes instead of registers and
+encodings.
+
+The row worth dwelling on is the last one. A CPU compiler can leave work to run
+time — the vector length is discovered by `vsetvli`, the branch is predicted by
+the hardware, the cache does what it does. An accelerator compiler usually
+cannot: the schedule is fixed before the first byte moves, so every decision
+that a CPU defers has to be made statically, with a worse model of the machine.
+
+The NPU lecture has the numbers for what that is worth, and for what it costs
+when the tiling is wrong.
+:::
+
+# Part V — The Seams
+
+## Signed Overflow {.smaller}
+
+```{.c .seam-c}
+int wraps(int x)
+{
+    return x + 1 > x;
+}
+```
+
+```{.asm .seam-asm}
+wraps:
+        li      a0, 1
+        ret
+```
+
+The ISA's `add` wraps. C says signed overflow is undefined. So the compiler is
+allowed to answer the question without looking at `x`.
+
+::: {.notes}
+Two instructions, and no reference to the argument. `x + 1 > x` is *always* true
+under the C standard, because a program in which it is false has undefined
+behaviour, and the compiler is entitled to assume the program is well defined.
+
+This is the sharpest example in the lecture of the gap between the two
+contracts. The ISA has a precise answer for every input: `add` wraps, the
+comparison is exact, the result is 0 for `x = INT_MAX`. The C standard has no
+answer at all — it says the program is meaningless — and the compiler uses that
+silence as an optimisation licence.
+
+Both are correct. That is what makes it worth a slide.
+
+The practical version: `if (x + 1 > x)` as an overflow check does not work, and
+the compiler will delete it. Use `__builtin_add_overflow`, which exists because
+the language needed a way to ask the question the ISA can answer.
+:::
+
+## Strict Aliasing {.smaller}
+
+```c
+int f(int *a, long *b)
+{
+    *a = 1;
+    *b = 2;
+    return *a;
+}
+```
+
+:::: {.columns}
+::: {.column width="50%"}
+**`-O2`** — returns 1
+
+```{.asm .alias-o2}
+f:
+        li      a5, 1
+        sw      a5, 0(a0)
+        li      a5, 2
+        sd      a5, 0(a1)
+        li      a0, 1
+        ret
+```
+:::
+::: {.column width="50%"}
+**`-fno-strict-aliasing`** — returns 2
+
+```{.asm .alias-no}
+f:
+        li      a5, 1
+        sw      a5, 0(a0)
+        li      a5, 2
+        sd      a5, 0(a1)
+        lw      a0, 0(a0)
+        ret
+```
+:::
+::::
+
+Two stores, one load. Whether the load is needed is a question about **types**,
+not about the machine.
+
+::: {.notes}
+The same function, compiled two ways, returning two different answers.
+
+Under the strict-aliasing rule, an `int*` and a `long*` are assumed not to point
+at the same object. So the store through `b` cannot have changed `*a`, the value
+1 is still in a register, and the compiler returns it without reloading. With
+the rule turned off it reloads, and gets 2.
+
+Nothing in the ISA has an opinion here. Both binaries are legal RISC-V; both
+produce the same loads and stores. The difference is a rule the *language* made
+up to give the compiler something to prove.
+
+This is the same `restrict` idea as the cache slide, in its negative form: the
+compiler will assume non-overlap when the type system lets it, and when your
+program breaks the assumption you get a bug that only appears at `-O2`.
+
+If anyone asks: yes, this is why `-fno-strict-aliasing` exists in the kernel,
+and yes, it costs performance. The kernel would rather be correct.
+:::
+
+## Speculation {.smaller}
+
+```c
+if (i < n)
+    sum += a[i];
+```
+
+The branch is predicted. The load executes anyway. The cache line moves whether
+or not the program ever asked for it.
+
+- The compiler chose the **shape**: a branch, then a load.
+- It can also **delete** the check, when it can prove the check redundant.
+- The base ISA has no speculation barrier. Mitigations arrived later, as fences
+  and hints.
+
+The check is a property of the program. The cache line is a property of the
+machine. Nothing connects them.
+
+::: {.notes}
+This is the Spectre deck, reduced to one slide, and it is here because it is a
+compiler story as much as a hardware one.
+
+The shape on the slide is what the compiler emits: compare, branch, load. The
+load is behind a branch, so a program that never enters the branch never touches
+the memory — that is what the C program says, and it is what the ISA says.
+
+The machine does not obey. It predicts the branch, runs ahead, and issues the
+load; the cache line comes in; and which line came in is now observable through
+timing. The check protected the *program*, not the *cache*.
+
+Where does the compiler come in? Three places. It picked the shape — a masked
+load or a clamped address would not fault and would not leak. It can delete a
+check it can prove redundant, which is a great optimisation and a terrible idea
+if the proof is about the C abstract machine rather than the machine. And it is
+the only place a mitigation can be inserted without changing the source.
+
+The base ISA has no way to say "do not speculate past here". Every mitigation in
+this space is an addition made after the fact, which is the same story as
+`fence.i`: a guarantee the ISA did not think it needed to make.
+:::
+
+## Floating Point {.smaller}
+
+```c
+float f(float a, float b, float c) { return a * b + c; }
+```
+
+The compiler may emit **one** instruction — a fused multiply-add — with a single
+rounding instead of two.
+
+- `a*b+c` rounds twice. `fmadd` rounds once. The last bits differ.
+- It is legal, it is on by default, and your answer changed.
+- `-ffast-math` goes much further: reassociation, `NaN`, `-0.0`, `errno`.
+
+IEEE 754 is a contract the compiler is allowed to renegotiate.
+
+::: {.notes}
+The last seam, and the one with the most practical consequences.
+
+Fused multiply-add is the canonical example of a legal transformation that
+changes the result. `a*b+c` in C rounds the product to `float`, then rounds the
+sum. `fmadd` computes the exact product and rounds once. The answers differ in
+the last bit, and the compiler is allowed to do it because the C standard
+permits contraction by default.
+
+That is a *precision* decision made silently, and it is the same kind of
+decision the NPU lecture is about: bf16 versus int8 versus fp32 are three
+different functions, not three speeds of the same one.
+
+`-ffast-math` is the same licence extended to everything: it tells the compiler
+that `NaN`, infinities, signed zero and reassociation do not matter, and then
+`(a+b)+c` may become `a+(b+c)`, which is a different number.
+
+Say the rule for the whole lecture: every optimisation is a proof that two
+programs are the same. When the proof uses a rule the language gave you, and
+the rule is about something you did not intend, you get a wrong answer with no
+bug in it.
+:::
+
+# Close
+
+## Two ISAs on One Die {.smaller}
+
+The SG2000 has a **C906** (RISC-V, RVV 0.7.1) and a **Cortex-A53** (ARMv8).
+
+| | decides |
+|---|---|
+| `-march` | which instruction set the binary speaks |
+| the strap pin | which core boots |
+| the linker | where the two can meet |
+| you | everything above |
+
+An ISA is a promise about what runs where.
+
+::: {.notes}
+The closing image, and it is the course's own board.
+
+One piece of silicon, two instruction sets, and the choice is made twice: once
+by the build (`-march`, and the toolchain that goes with it) and once by a
+switch read at reset. The boot lecture covered the switch; this lecture covered
+the build.
+
+The two are not interchangeable. A binary compiled for the C906 does not run on
+the A53, which is why the image has two worlds in it and why `-march` is not a
+detail.
+
+Zoom out one more time. An ISA is a promise: these are the instructions, this is
+what they do, this is what a program may observe. The compiler is the program
+that spends that promise. Everything in this lecture — tiling, registers,
+scheduling, vectorisation, the seams — is what it costs to spend it well, and
+what it costs when the promise and the machine disagree.
+:::
+
+## The Semester in One Table {.smaller}
+
+::: {.big}
+| | what it contributed here |
+|---|---|
+| **Boot** | which core, which vector extension, which `-march` |
+| **Pipelining** | the stalls the compiler schedules around |
+| **Memory** | the hierarchy the compiler reorders for |
+| **GPUs** | the other model of parallelism |
+| **NPU** | a target with no instruction set at all |
+| **Spectre** | what speculation costs, and who can stop it |
+| **Rowhammer** | what the hardware does when nobody is looking |
+:::
+
+The compiler is the only program that has to be right about all of it.
+
+::: {.notes}
+One slide to close the loop on the semester, and then stop.
+
+Every lecture in this course has been a fact about the machine. This one is the
+fact about the *program* that has to live with all of them: the compiler is the
+only piece of software that must be correct about the pipeline, the cache, the
+vector unit, the accelerator and the memory model at the same time, for every
+program anyone will ever write.
+
+If you take one thing away: the ISA is a contract, the compiler is its only
+signatory, and every interesting bug in this lecture was one side assuming
+something the other never promised.
+:::
